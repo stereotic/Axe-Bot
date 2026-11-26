@@ -121,7 +121,7 @@ function fitText(ctx, text, maxWidth, baseSize, minSize = 18) {
   return fontSize;
 }
 
-// Неон: два прохода тени под один fillText — дальний ореол и ближний контур.
+// Чёрный текст без цветного свечения.
 function drawNeonText(ctx, text, centerX, centerY, options) {
   const { maxWidth, size, minSize = 18, fill, glow, glowBlur = 22 } = options;
 
@@ -130,13 +130,13 @@ function drawNeonText(ctx, text, centerX, centerY, options) {
   ctx.textBaseline = 'middle';
   fitText(ctx, text, maxWidth, size, minSize);
 
-  ctx.shadowColor = glow;
-  ctx.shadowBlur = glowBlur;
-  ctx.fillStyle = fill;
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000000';
   ctx.fillText(text, centerX, centerY);
   ctx.fillText(text, centerX, centerY);
 
-  ctx.shadowBlur = Math.round(glowBlur / 3);
+  ctx.shadowBlur = 0;
   ctx.fillText(text, centerX, centerY);
   ctx.restore();
 }
@@ -214,7 +214,7 @@ async function drawAvatar(ctx, avatarSource) {
 function drawProgress(ctx, level, totalEarned) {
   const { x, y, width, height, radius } = SLOTS.progress;
   const ratio = Math.max(0, Math.min(1, level.progress / 100));
-  const fillWidth = Math.max(height, width * ratio);
+
   const label = level.next
     ? `${formatRub(totalEarned)} / ${formatRub(level.next.threshold)}  •  ${Math.round(100 - level.progress)}% ДО ${level.next.name}`
     : `GG MAX  •  ${formatRub(totalEarned)}`;
@@ -223,36 +223,14 @@ function drawProgress(ctx, level, totalEarned) {
   roundRect(ctx, x, y, width, height, radius);
   ctx.clip();
 
-  ctx.fillStyle = NEON.track;
+  ctx.fillStyle = '#eeeeee';
   ctx.fillRect(x, y, width, height);
-
-  const gradient = ctx.createLinearGradient(x, y, x + fillWidth, y);
-  gradient.addColorStop(0, NEON.deep);
-  gradient.addColorStop(0.55, level.current.color);
-  gradient.addColorStop(1, level.next ? level.next.color : level.current.color);
-
-  ctx.fillStyle = gradient;
-  ctx.fillRect(x, y, fillWidth, height);
-
-  const sheen = ctx.createLinearGradient(x, y, x, y + height);
-  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
-  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0.04)');
-  sheen.addColorStop(1, 'rgba(0, 0, 0, 0.20)');
-  ctx.fillStyle = sheen;
-  ctx.fillRect(x, y, fillWidth, height);
-
-  // Светящийся торец заполнения.
-  if (ratio > 0 && ratio < 1) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.shadowColor = level.next ? level.next.color : NEON.accent;
-    ctx.shadowBlur = 24;
-    ctx.fillRect(x + fillWidth - 4, y, 4, height);
-    ctx.shadowBlur = 0;
-  }
+  ctx.fillStyle = '#bbbbbb';
+  ctx.fillRect(x, y, width * ratio, height);
 
   ctx.restore();
 
-  // Обводка вместо тени: полоса заливается любым цветом, текст читается всегда.
+  // Чёрный текст на светлой монохромной шкале.
   ctx.save();
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -261,8 +239,8 @@ function drawProgress(ctx, level, totalEarned) {
   ctx.miterLimit = 2;
   ctx.lineWidth = 7;
   ctx.strokeStyle = 'rgba(24, 5, 42, 0.92)';
-  ctx.strokeText(label, x + width / 2, y + height / 2 + 1);
-  ctx.fillStyle = '#ffffff';
+
+  ctx.fillStyle = '#000000';
   ctx.fillText(label, x + width / 2, y + height / 2 + 1);
   ctx.restore();
 }

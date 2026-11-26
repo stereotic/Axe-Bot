@@ -62,7 +62,7 @@ const keyboards = {
           { text: 'Обучение', callback_data: 'training' }
         ],
         [
-          { text: 'Feedback', callback_data: 'feedback' },
+          { text: 'Feedback', url: 'https://t.me/AXE_TEAM_Official' },
           { text: 'Полезное', callback_data: 'useful' }
         ],
         [
@@ -154,7 +154,7 @@ const keyboards = {
 
   feedback: {
     inline_keyboard: [
-      [{ text: 'Feedback', url: 'https://t.me/FeedbackAXEbot' }],
+      [{ text: 'Feedback', url: 'https://t.me/AXE_TEAM_Official' }],
       [{ text: 'Назад в меню', callback_data: 'back_to_menu' }]
     ]
   },
