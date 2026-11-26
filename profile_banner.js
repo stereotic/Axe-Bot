@@ -226,7 +226,7 @@ function drawProgress(ctx, level, totalEarned) {
   ctx.fillStyle = '#eeeeee';
   ctx.fillRect(x, y, width, height);
   ctx.fillStyle = '#bbbbbb';
-  ctx.fillRect(x, y, width * ratio, height);
+  ctx.fillRect(x, y, Math.max(height, width * ratio), height);
 
   ctx.restore();
 
