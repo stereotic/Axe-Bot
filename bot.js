@@ -130,7 +130,7 @@ bot.answerCallbackQuery = (...args) => answerCallbackQuery(...args).catch(error 
 // последующие — пересылают по file_id без повторной загрузки на сервер Telegram.
 // Сухранём на диск: file_id глобальны для бота, а правка меню на месте (editMessageMedia)
 // требует file_id — значит кэш должен переживать рестарт.
-const PHOTO_CACHE_FILE = path.join(__dirname, '.photo_file_id_cache.json');
+const PHOTO_CACHE_FILE = path.join(__dirname, '.photo_file_id_cache_v2.json');
 
 function loadPhotoCache() {
   try {
@@ -770,7 +770,7 @@ const WELCOME_KEYBOARD_TEXT = '<tg-emoji emoji-id="5445088267181531740">🪓</tg
 // Панель «Информация» — текст AXE TEAM, общие чаты и закрытые по статусу кнопки.
 async function sendInfoPanel(chatId, userId, options = {}) {
   const banner = await INFO_BANNER();
-  const imagePath = path.join(__dirname, 'images', 'menu.jpg');
+  const imagePath = path.join(__dirname, 'images', 'info.jpg');
   const reply_markup = await statusChats.buildInfoKeyboardForUser(userId);
   const sendOpts = {
     parse_mode: 'HTML',
@@ -1182,7 +1182,7 @@ ${mentor.benefits}`;
       bot.answerCallbackQuery(query.id);
       try {
         const banner = await INFO_BANNER();
-        const infoImagePath = path.join(__dirname, 'images', 'menu.jpg');
+        const infoImagePath = path.join(__dirname, 'images', 'info.jpg');
         const replyMarkup = await statusChats.buildInfoKeyboardForUser(userId);
         replaceMenuMessage(chatId, messageId, fs.existsSync(infoImagePath) ? {
           type: 'photo', imagePath: infoImagePath, caption: banner, parse_mode: 'HTML', reply_markup: replyMarkup
@@ -1198,7 +1198,7 @@ ${mentor.benefits}`;
 
     case 'back_to_menu':
       bot.answerCallbackQuery(query.id);
-      const menuImagePath = path.join(__dirname, 'images', 'info.jpg');
+      const menuImagePath = path.join(__dirname, 'images', 'menu.jpg');
 
       if (fs.existsSync(menuImagePath)) {
         replaceMenuMessage(chatId, messageId, {
@@ -2356,7 +2356,7 @@ bot.on('message', perf.wrap('message_handler', async (msg) => {
       });
       return;
     } else if (text === 'Меню') {
-      const imagePath = path.join(__dirname, 'images', 'info.jpg');
+      const imagePath = path.join(__dirname, 'images', 'menu.jpg');
 
       if (fs.existsSync(imagePath)) {
         sendMenuPhoto(chatId, imagePath, {

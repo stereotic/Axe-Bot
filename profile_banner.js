@@ -14,17 +14,17 @@ const CANVAS_HEIGHT = 720;
 
 // Слоты нового шаблона. Координаты сняты с рамок подложки (обводка 1px).
 const SLOTS = {
-  avatar: { x: 76, y: 95, size: 351, radius: 30 },
-  name: { x: 461, y: 89, width: 366, height: 96 },
-  status: { x: 915, y: 90, width: 285, height: 95 },
-  profitCount: { x: 461, y: 264, width: 749, height: 74 },
-  profitSum: { x: 461, y: 420, width: 749, height: 64 },
-  progress: { x: 73, y: 551, width: 1133, height: 70, radius: 26 }
+  avatar: { x: 100, y: 55, size: 377, radius: 38 },
+  name: { x: 526, y: 108, width: 314, height: 88 },
+  status: { x: 934, y: 108, width: 245, height: 88 },
+  profitCount: { x: 532, y: 278, width: 647, height: 48 },
+  profitSum: { x: 532, y: 408, width: 647, height: 56 },
+  progress: { x: 100, y: 523, width: 1080, height: 80, radius: 26 }
 };
 
 const NEON = {
-  base: '#e9c6ff',
-  accent: '#c77dff',
+  base: '#302536',
+  accent: '#ed56c8',
   deep: '#7b2cbf',
   track: 'rgba(18, 6, 30, 0.55)'
 };
@@ -431,7 +431,7 @@ async function renderProfileBanner(profile) {
   drawSlotText(ctx, SLOTS.status, status, {
     size: 46,
     minSize: 20,
-    fill: level.current.soft,
+    fill: '#302536',
     glow: level.current.color,
     glowBlur: 26
   });
@@ -439,7 +439,7 @@ async function renderProfileBanner(profile) {
   drawSlotText(ctx, SLOTS.profitCount, formatCount(profile.profit_count || profile.profitCount), {
     size: 58,
     minSize: 26,
-    fill: '#ffffff',
+    fill: '#302536',
     glow: NEON.accent,
     glowBlur: 26
   });
