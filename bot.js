@@ -196,8 +196,7 @@ bot.setMyCommands([
   { command: 'staff', description: 'Состав администрации' },
   { command: 'materials', description: 'Обучающие материалы' },
   { command: 'top', description: 'Топ воркеров за все время' },
-  { command: 'card', description: 'Актуальные реквизиты' },
-  { command: 'keyboard', description: 'Убрать старые кнопки навигации' }
+  { command: 'card', description: 'Актуальные реквизиты' }
 ]).then(() => {
   console.log('✅ Меню команд установлено');
 }).catch((err) => {
@@ -3746,28 +3745,6 @@ ${withdrawal.check_message || ''}`;
   // Обработка неизвестных callback
   bot.answerCallbackQuery(query.id);
 }));
-
-// Восстановление reply-клавиатуры (если после регистрации кнопки не появились)
-bot.onText(/\/keyboard/, (msg) => {
-  const chatId = msg.chat.id;
-  const userId = msg.from.id;
-
-  if (msg.chat.type !== 'private') {
-    return;
-  }
-
-  db.get('SELECT application_approved FROM users WHERE user_id = ?', [userId], (err, user) => {
-    if (err || !hasFullAccess(user)) {
-      bot.sendMessage(chatId, '⌨️ Кнопки «Меню» и «Информация» доступны после завершения регистрации (правила и подписка).');
-      return;
-    }
-
-    sendWelcomeKeyboardMessage(chatId, { disableNotification: true }).catch((err) => {
-      console.error('/keyboard failed:', telegramErrorSummary(err));
-      bot.sendMessage(chatId, '❌ Не удалось показать кнопки. Напиши /start или обратись к администратору.');
-    });
-  });
-});
 
 // Ручной курс USD/RUB для закреплённого сообщения.
 bot.onText(/\/kyrs(?:@[\w_]+)?(?:\s+(.+))?$/, (msg, match) => {
