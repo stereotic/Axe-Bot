@@ -1,22 +1,102 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <title>AXE PASS</title>
-  <script src="/vendor/telegram-web-app.js" defer></script>
-  <style>
-    :root{color-scheme:dark;--bg:#07060c;--purple:#a855f7;--text:#f3f0ff;--muted:#8b85a8}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}body{display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 0%,#a855f72e,transparent 60%),radial-gradient(90% 55% at 50% 100%,#581c8738,transparent 65%),var(--bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:var(--text);padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 12px)}header{padding:0 0 10px;background:transparent;z-index:2}.title{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800;letter-spacing:.2em;text-shadow:0 0 14px #a855f759}.title>span:first-child{white-space:nowrap}.lvl,.percent{color:var(--purple);border:1px solid #a855f759;border-radius:999px;padding:5px 10px;font-size:13px;letter-spacing:.1em}.bar{height:6px;margin:12px 0 7px;background:#ffffff12;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#7c3aed,#c084fc);border-radius:inherit;box-shadow:0 0 12px #a855f759;transition:width .5s}.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.04em}.levels{display:flex;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-x;flex:1;padding:8px 0 4px}.levels::-webkit-scrollbar{display:none}.card{position:relative;align-self:center;flex:0 0 100%;max-width:none;scroll-snap-align:center;overflow:hidden;border:1px solid #ffffff14;border-radius:22px;background:#ffffff08;box-shadow:0 18px 50px #0008}.card.next{border-color:#a855f7a6;box-shadow:0 0 0 1px #a855f74d,0 18px 50px #0008,0 0 28px #a855f72e}.card.done{border-color:#22c55e66}.card.locked{opacity:.72}.art{height:auto;aspect-ratio:16/9;background:#ffffff0a}.art img{width:100%;height:100%;object-fit:cover;display:block}.locked .art img{filter:grayscale(.85) brightness(.5)}.badge{position:absolute;top:10px;left:10px;border-radius:999px;padding:5px 11px;background:#0000008c;border:1px solid #ffffff22;font-size:11px;font-weight:800;letter-spacing:.06em}.body{padding:14px 16px 16px}.body>b{display:inline-block;border:1px solid #a855f759;border-radius:999px;background:#a855f71a;color:var(--purple);padding:3px 9px;font-size:10px;letter-spacing:.14em}.done .body>b{color:#4ade80;border-color:#22c55e59;background:#22c55e14}.locked .body>b{color:var(--muted);border-color:#ffffff1f;background:#ffffff0a}.body h2{margin:13px 0 8px;font-size:17px;line-height:1.15}.body p{margin:0;color:var(--purple);font-size:12px;font-weight:800}.body a{display:inline-block;margin-top:10px;color:#d8b4fe;font-size:12px;font-weight:800;text-decoration:none}.dots{display:flex;justify-content:center;align-items:center;gap:6px;padding:10px 0 2px}.dots i{display:block;width:6px;height:6px;border-radius:50%;background:#ffffff29}.dots i.on{width:20px;border-radius:99px;background:#b861ff;box-shadow:0 0 10px #a855f7}.nav{display:flex;justify-content:center;gap:12px;padding:8px 0 calc(env(safe-area-inset-bottom) + 16px)}.nav button{width:48px;height:48px;border:1px solid #a855f788;border-radius:50%;background:#161124e0;color:#f5eaff;font-size:24px;font-weight:700;line-height:1;box-shadow:0 10px 30px #0008,0 0 16px #a855f726}.nav button:active{transform:scale(.94);background:#3a1d55}.loader,.error{padding:80px 15px;text-align:center;color:var(--muted)}.error{color:#f0b2c0}
-  </style>
-</head>
-<body>
-  <header><div class="title"><span>AXE · BATTLE PASS</span><span><span class="lvl" id="level">LVL 0</span> <span class="percent" id="percent">0%</span></span></div><div class="bar"><i id="bar"></i></div><div class="meta"><span id="next">Загрузка…</span><span id="cash">—</span></div></header>
-  <main id="levels" class="levels"><div class="loader">Загружаем AXE PASS…</div></main>
-  <div id="dots" class="dots"></div>
-  <nav class="nav" aria-label="Навигация по призам"><button type="button" id="prev" aria-label="Предыдущий приз">‹</button><button type="button" id="nextBtn" aria-label="Следующий приз">›</button></nav>
-  <script>
-    const tg=window.Telegram?.WebApp,root=document.getElementById('levels'),esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),rub=n=>Math.round(n||0).toLocaleString('ru-RU').replace(/ /g,'.')+'₽',xp=n=>Number.isInteger(n)?String(n):Number(n||0).toFixed(2).replace(/0+$/,'').replace(/\.$/,'');
-    const dots=document.getElementById('dots'),cards=()=>[...root.querySelectorAll('.card')];let currentIndex=0;const setDot=()=>{const list=cards();if(!list.length)return;const center=root.scrollLeft+root.clientWidth/2;currentIndex=list.reduce((best,card,index)=>Math.abs(card.offsetLeft+card.offsetWidth/2-center)<Math.abs(list[best].offsetLeft+list[best].offsetWidth/2-center)?index:best,0);dots.querySelectorAll('i').forEach((dot,index)=>dot.classList.toggle('on',index===currentIndex))},go=index=>{const list=cards();if(!list.length)return;currentIndex=Math.max(0,Math.min(index,list.length-1));list[currentIndex].scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});setDot()},shift=direction=>go(currentIndex+direction);document.getElementById('prev').onclick=()=>shift(-1);document.getElementById('nextBtn').onclick=()=>shift(1);root.addEventListener('scroll',()=>requestAnimationFrame(setDot),{passive:true});async function boot(){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const app=window.Telegram?.WebApp;app?.ready();app?.expand();app?.setHeaderColor?.('#09070e');app?.setBackgroundColor?.('#09070e');const q=new URLSearchParams;if(app?.initData)q.set('initData',app.initData);const dev=new URLSearchParams(location.search).get('user_id');if(dev)q.set('user_id',dev);const r=await fetch('/api/state?'+q,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error(r.status===401?'Открой AXE PASS кнопкой в боте.':'Сервер вернул '+r.status);const s=await r.json(),p=Math.round(s.levelProgress*100);document.getElementById('level').textContent='LVL '+s.level;document.getElementById('percent').textContent=p+'%';document.getElementById('bar').style.width=p+'%';document.getElementById('next').textContent=s.level>=s.maxLevel?'ПАСС ПРОЙДЕН 🏆':'до LVL '+(s.level+1)+': '+xp(s.xpToNext)+' XP ('+rub(s.rubToNext)+')';document.getElementById('cash').textContent='касса '+rub(s.totalEarned)+' · '+Math.round(s.totalProgress*100)+'%';root.innerHTML=s.levels.map(l=>{const state=l.unlocked?'done':(l.level===s.level+1?'next':'locked'),tag=l.unlocked?'✓ ОТКРЫТ':(l.level===s.level+1?'СЛЕДУЮЩИЙ ПРИЗ':'🔒 ЗАКРЫТ'),link=l.unlocked&&l.link?'<a href="'+esc(l.link)+'">Посмотреть подарок →</a>':'';return '<article class="card '+state+'"><div class="art"><img src="'+esc(l.image)+'" alt=""><span class="badge">'+tag+'</span></div><div class="body"><b>LVL '+l.level+'</b><h2>'+esc(l.title)+'</h2><p>'+ (l.unlocked?'Получен':xp(l.requiredXp)+' XP · '+rub(l.requiredRub))+'</p>'+link+'</div></article>'}).join('');dots.innerHTML=s.levels.map(()=>'<i></i>').join('');requestAnimationFrame(()=>{const next=cards().findIndex(card=>card.classList.contains('next'));go(next>=0?next:0)})}catch(e){root.innerHTML='<div class="error">'+(e.name==='AbortError'?'Сервер долго не отвечает. Открой пасс ещё раз.':esc(e.message||'Сбой AXE PASS'))+'</div>'}finally{clearTimeout(timeout)}}window.addEventListener('DOMContentLoaded',boot,{once:true});
-  </script>
-</body>
-</html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AXE PASS</title>
+<script src="/vendor/telegram-web-app.js" defer></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#161519;color:#faf5ee;font:16px/1.45 "Segoe UI",Arial,sans-serif}main{max-width:1056px;margin:auto;padding:24px 24px 64px}.cover{position:relative;overflow:hidden;background:#84263d;padding:32px clamp(20px,5vw,60px) 42px;color:#fff1d9;border-radius:5px}.cover canvas{position:absolute;inset:0;width:100%;height:100%}.cover h1,.cover p{position:relative;margin:0}.cover h1{font:italic 900 clamp(62px,10vw,116px)/.96 Georgia,serif;letter-spacing:-.085em}.cover p{font:italic 20px Georgia,serif;margin:18px 0 8px}.stats{padding:18px 0;border-bottom:1px solid #474148}.row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.row small,.detail{color:#ccc0c5}.track{height:4px;background:#484146;margin:10px 0}.track i{display:block;height:100%;background:#efa4a7}.detail{font-size:13px}.section{margin:24px 0 13px}.section h2{font:normal 29px Georgia,serif;margin:0}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px}.tile{min-width:0}.photo{position:relative;aspect-ratio:1.35;background:#27242b;border-radius:4px;overflow:hidden}.photo img{width:100%;height:100%;object-fit:contain;mix-blend-mode:lighten}.photo span{position:absolute;top:8px;left:9px;font:700 11px monospace;color:#fff;background:#211d23dd;padding:3px 5px}.next .photo{outline:2px solid #f0a2a7;outline-offset:-2px}.tile h3{font-size:16px;line-height:1.2;margin:9px 0 4px}.tile p,.tile a{font-size:12px;margin:2px 0;color:#c9bec2}.next p,.tile a{color:#ffb4b6}.locked img{opacity:.63}a:focus-visible{outline:2px solid white}@media(max-width:790px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:590px){main{padding:12px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.cover{padding:24px 19px 30px}.cover p{margin-top:11px}.detail{font-size:12px}.section{margin-top:18px}}
+.grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.grid::-webkit-scrollbar{display:none}.tile{flex:0 0 100%;scroll-snap-align:start;background:#27242b;border-radius:8px;overflow:hidden;padding-bottom:15px}.tile .photo{aspect-ratio:auto;height:clamp(165px,29vh,270px);border-radius:0;background:#201d23}.tile h3,.tile p,.tile a{margin-left:18px;margin-right:18px}.tile h3{font-size:22px}.tile.next .photo{outline:0}#catalog{max-width:620px;margin:auto}.controls,.markers{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:13px}.controls button{background:#27242b;color:#fff1d9;border:1px solid #705661;border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer}.controls button:disabled{opacity:.35}.markers i{width:5px;height:5px;border-radius:5px;background:#645860}.markers i.active{width:18px;background:#efa4a7}
+.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.snow span{position:absolute;top:-18px;left:var(--left);font:var(--size)/1 Georgia,serif;color:#fff4eb;opacity:.68;animation:snowfall var(--duration) linear var(--delay) infinite}
+@keyframes snowfall{
+  from{transform:translate(0,0) rotate(0deg)}
+  50%{transform:translate(12px,calc(var(--fall) / 2)) rotate(70deg)}
+  to{transform:translate(-4px,var(--fall)) rotate(140deg)}
+}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.snow span{animation:none}}
+</style>
+</head><body><main>
+<header class="cover"><canvas aria-hidden="true"></canvas><div class="snow" aria-hidden="true"></div><p>Зимний сезон</p><h1>AXE PASS</h1></header>
+<div id="status" role="status">Загружаем награды…</div>
+<template id="progress"><section class="stats"><div class="row"><strong></strong><small></small></div><div class="track"><i></i></div><div class="detail"></div></section></template>
+<section id="catalog" hidden><div class="row section"><h2>Награды сезона</h2><small id="count"></small></div><div class="grid"></div><div class="markers" aria-hidden="true"></div><nav class="controls" aria-label="Листание наград"><button type="button" id="prev" aria-label="Предыдущая награда">‹</button><button type="button" id="nextReward" aria-label="Следующая награда">›</button></nav></section>
+<template id="reward"><article class="tile"><div class="photo"><img alt=""><span></span></div><h3></h3><p></p><p class="cost"></p></article></template>
+<script>
+const canvas=document.querySelector('canvas');
+const snow=document.querySelector('.snow');
+for(let i=0;i<22;i++){
+  const flake=document.createElement('span');
+  flake.textContent=i%3===0?'❄':'·';
+  flake.style.setProperty('--left',((i+.5)*100/22)+'%');
+  flake.style.setProperty('--size',(8+i%7)+'px');
+  flake.style.setProperty('--duration',(7+i%5)+'s');
+  flake.style.setProperty('--delay',-(i*2.37)+'s');
+  snow.append(flake);
+}
+function knit(){
+  const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight;
+  snow.style.setProperty('--fall',(h+36)+'px');
+  const ctx=canvas.getContext('2d'),step=w<550?4:5;
+  const star=['100010001','010111010','001010100','010111010','111111111','010111010','001010100','010111010','100010001'];
+  for(let j=0;j*step<h;j++)for(let i=0;i*step<w;i++){
+    const x=i*step,y=j*step,band=j%16,col=(i+(Math.floor(j/16)%2)*7)%16;
+    const motif=band<9&&col<9&&star[band][col]==='1'||band===12&&i%2===0;
+    ctx.fillStyle=motif?(x>w*.62?'#f5d7ba':'#96334a'):'#77263b';
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+step*.48,y+step*.34);ctx.lineTo(x+step*.94,y);ctx.lineTo(x+step*.48,y+step*.95);ctx.fill();
+  }
+}
+new ResizeObserver(knit).observe(canvas);
+const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+function render(s){
+  const status=document.querySelector('#status'),stats=document.querySelector('#progress').content.cloneNode(true);
+  stats.querySelector('strong').textContent='Уровень '+s.level+' / '+s.maxLevel;
+  stats.querySelector('small').textContent='Касса '+rub(s.totalEarned);
+  stats.querySelector('i').style.width=Math.round(s.levelProgress*100)+'%';
+  stats.querySelector('.detail').textContent=s.level>=s.maxLevel?'Все награды открыты':('До уровня '+(s.level+1)+' осталось '+Number(s.xpToNext.toFixed(2))+' XP · '+rub(s.rubToNext));
+  status.replaceChildren(stats);
+  document.querySelector('#count').textContent=s.levels.filter(l=>l.unlocked).length+' из '+s.levels.length+' открыто';
+  for(const l of s.levels){
+    const tile=document.querySelector('#reward').content.firstElementChild.cloneNode(true);
+    const next=l.level===s.level+1;
+    tile.classList.add(l.unlocked?'done':next?'next':'locked');
+    tile.querySelector('img').src=l.image;
+    tile.querySelector('span').textContent='LVL '+l.level;
+    tile.querySelector('h3').textContent=l.title;
+    tile.querySelector('p').textContent=l.unlocked?'✓ Получено':next?'Следующая награда':'Закрыто';
+    if(!l.unlocked)tile.querySelector('.cost').textContent=l.requiredXp+' XP · '+rub(l.requiredRub);
+    if(l.unlocked&&l.link){const link=document.createElement('a');link.href=l.link;link.textContent='Открыть подарок ↗';tile.append(link)}
+    document.querySelector('.grid').append(tile);
+  }
+  document.querySelector('#catalog').hidden=false;
+  const grid=document.querySelector('.grid'),cards=Array.from(grid.children);
+  const markers=document.querySelector('.markers'),prev=document.querySelector('#prev'),next=document.querySelector('#nextReward');
+  const dots=cards.map(()=>markers.appendChild(document.createElement('i')));
+  const offset=i=>cards[i].offsetLeft-cards[0].offsetLeft;
+  function current(){
+    return cards.reduce((best,card,i)=>Math.abs(offset(i)-grid.scrollLeft)<Math.abs(offset(best)-grid.scrollLeft)?i:best,0);
+  }
+  function sync(){
+    const i=current();
+    dots.forEach((dot,n)=>dot.classList.toggle('active',n===i));
+    prev.disabled=i===0;next.disabled=i>=cards.length-1;
+  }
+  function go(i){if(cards[i])grid.scrollLeft=offset(i);sync()}
+  prev.onclick=()=>go(current()-1);next.onclick=()=>go(current()+1);
+  grid.addEventListener('scroll',sync,{passive:true});
+  go(Math.max(0,cards.findIndex(card=>card.classList.contains('next'))));
+}
+async function boot(){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const app=window.Telegram?.WebApp;app?.ready();app?.expand();app?.setHeaderColor?.('#161519');app?.setBackgroundColor?.('#161519');
+    const q=new URLSearchParams(),dev=new URLSearchParams(location.search).get('user_id');
+    if(app?.initData)q.set('initData',app.initData);if(dev)q.set('user_id',dev);
+    const r=await fetch('/api/state?'+q,{cache:'no-store',signal:controller.signal});
+    if(!r.ok)throw Error(r.status===401?'Открой AXE PASS кнопкой в боте.':'Сервер вернул '+r.status);
+    render(await r.json());
+  }catch(e){document.querySelector('#status').textContent=e.name==='AbortError'?'Сервер долго не отвечает. Открой пасс ещё раз.':e.message}finally{clearTimeout(timer)}
+}
+window.addEventListener('DOMContentLoaded',boot,{once:true});
+</script></main></body></html>
