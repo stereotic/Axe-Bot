@@ -9,8 +9,15 @@ for (const name of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) 
 // При сбое Telegram API показываем локальный аватар вместо пустого квадрата.
 document.addEventListener('error', event => {
   const image = event.target;
-  if (!(image instanceof HTMLImageElement) || !image.classList.contains('avatar')) return;
+  if (!(image instanceof HTMLImageElement)) return;
   if (image.dataset.fallbackApplied) return;
-  image.dataset.fallbackApplied = '1';
-  image.src = '/img/avatar-fallback.svg';
+  if (image.classList.contains('avatar')) {
+    image.dataset.fallbackApplied = '1';
+    image.src = '/img/avatar-fallback.svg';
+  } else if (image.classList.contains('premium-emoji')) {
+    const icon = document.createElement('span');
+    icon.textContent = image.closest('#settingsBtn') ? '⚙' : '🔍';
+    icon.setAttribute('aria-hidden', 'true');
+    image.replaceWith(icon);
+  }
 }, true);
