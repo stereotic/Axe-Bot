@@ -6,9 +6,9 @@ const CHAT_STATUS_ORDER = ['NEW', 'PRO', 'MASTER', 'GOAT', 'GOLD', 'GG'];
 
 // Ссылки открытых чатов (панель «Информация»)
 const OPEN_CHAT_LINKS = {
-  general: 'https://t.me/+1EwzBdEWNQgxYWFi',
+  general: 'https://t.me/+IfB7hA8SPC1lODc6',
   profits: 'https://t.me/+euO9gzLMUMFhNmJi',
-  news: 'https://t.me/+BO1F4O1KUd0zZTI6',
+  news: 'https://t.me/+hycJ-0Zv4d4yOGRi',
   materials: 'https://t.me/+GMixQrZvJkQ4ODE6'
 };
 const PROFITS_APP_URL = process.env.BATTLEPASS_URL || 'https://axe.crystalcards.store';

@@ -187,8 +187,8 @@ const keyboards = {
 
   subscription_check: {
     inline_keyboard: [
-      [{ text: 'AXE | CHAT', url: 'https://t.me/+1EwzBdEWNQgxYWFi' }],
-      [{ text: 'AXE | NEWS', url: 'https://t.me/+BO1F4O1KUd0zZTI6' }],
+      [{ text: 'AXE | CHAT', url: 'https://t.me/+IfB7hA8SPC1lODc6' }],
+      [{ text: 'AXE | NEWS', url: 'https://t.me/+hycJ-0Zv4d4yOGRi' }],
       [{ text: 'Проверить подписку', callback_data: 'check_subscription' }]
     ]
   },
