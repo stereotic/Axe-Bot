@@ -2,7 +2,12 @@ const db = require('./database');
 
 const RASS_TIMES = ['07:00', '10:00', '13:00', '16:00', '19:00', '21:00', '00:00'];
 const SEND_DELAY_MS = 90;
-const DEFAULT_CHAT_TARGET = '-1003986505552';
+const LEGACY_CHAT_TARGET = '-1003986505552';
+const DEFAULT_CHAT_TARGET = String(process.env.GENERAL_CHAT_ID || '-1005994593887');
+
+function resolveBroadcastTarget(target) {
+  return String(target) === LEGACY_CHAT_TARGET ? DEFAULT_CHAT_TARGET : target;
+}
 
 const rassEdit = {};
 const rassPanelMsg = {};
@@ -295,6 +300,27 @@ async function sendBroadcastContentReliable(bot, chatId, row) {
   }
 }
 
+async function sendBroadcastPreview(bot, chatId, row) {
+  try {
+    await sendBroadcastContentReliable(bot, chatId, row);
+  } catch (error) {
+    console.error(`[rass] preview ${row.time} failed:`, error.message);
+    const notice = `<b>⚠️ Рассылка ${escapeHtml(row.time)}: исходное сообщение или файл недоступны этому боту.</b>\nДля восстановления полной отправки нужно заново прикрепить медиа.\n\n`;
+    try {
+      if (row.text) {
+        await sendBroadcastContentReliable(bot, chatId, {
+          content_type: 'text', time: row.time,
+          text: notice + '<b>Сохранённый текст:</b>\n' + row.text
+        });
+      } else {
+        await bot.sendMessage(chatId, notice, { parse_mode: 'HTML' });
+      }
+    } catch (previewError) {
+      console.error(`[rass] preview text ${row.time} failed:`, previewError.message);
+    }
+  }
+}
+
 function renderPanel(bot, chatId, userId) {
   db.all('SELECT * FROM scheduled_broadcasts', (err, rows) => {
     if (err) {
@@ -348,7 +374,7 @@ function startContentEdit(bot, chatId, userId, time) {
   db.get('SELECT * FROM scheduled_broadcasts WHERE time = ?', [time], (err, row) => {
     if (!err && row && row.content_type) {
       bot.sendMessage(chatId, `✏️ Текущее сообщение рассылки в <b>${time}</b>. Отправь новое вместо него:`, { parse_mode: 'HTML' }).then(() => {
-        sendBroadcastContentReliable(bot, chatId, row).catch(() => {});
+        sendBroadcastPreview(bot, chatId, row);
       }).catch(() => {});
     } else {
       bot.sendMessage(chatId, `✏️ Отправь сообщение для рассылки в <b>${time}</b>.\n\nПоддерживаются: текст (с форматированием), фото, гифки, видео, документ, стикер, кружок, аудио, голос.\nОтмена: /cancel`, { parse_mode: 'HTML' }).catch(() => {});
@@ -370,6 +396,8 @@ function askTarget(bot, chatId, userId, time) {
 }
 
 function sendScheduledRow(bot, row, today) {
+  // Перенаправляем сохранённые рассылки без изменения записей в БД.
+  row = { ...row, target: resolveBroadcastTarget(row.target) };
   // Не отмечаем слот отправленным заранее. Иначе краткий обрыв Telegram
   // превращает неудачную попытку в окончательно пропущенную рассылку.
   if (activeBroadcasts.has(row.id)) return;
@@ -521,7 +549,7 @@ function cancelRassEdit(userId) {
 
 function setupRassSystem(bot, adminIds) {
   // Команда /rass - управление рассылками (только для админов)
-  bot.onText(/\/rass/, (msg) => {
+  bot.onText(/^\/(?:rass|ress)(?:@[\w]+)?(?:\s|$)/i, (msg) => {
     const chatId = msg.chat.id;
     const userId = msg.from.id;
 
@@ -597,7 +625,7 @@ function setupRassSystem(bot, adminIds) {
           bot.sendMessage(chatId, `⏰ <b>${time}</b> — сообщение ещё не задано. Нажми ✏️.`, { parse_mode: 'HTML' });
           return;
         }
-        sendBroadcastContentReliable(bot, chatId, row).catch(() => {});
+        sendBroadcastPreview(bot, chatId, row);
       });
       return;
     }

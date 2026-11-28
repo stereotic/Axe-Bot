@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+function fixture() {
+  const state = { total: 1000, daily: 100, worker: 100, edits: [], writes: [] };
+  const db = {
+    get(sql, params, cb) {
+      if (sql.includes('FROM stats')) return cb(null, params[0] === 'usd_rate' ? { value: '92' } : { value: '863' });
+      if (sql.includes('daily_total')) return cb(null, { daily_total: state.daily });
+      if (sql.includes('GROUP BY')) return cb(null, state.worker ? { user_id: 42, name: '<Worker>', total_earned: state.worker } : undefined);
+      cb(null, { total: state.total });
+    },
+    run(sql, params, cb) { state.writes.push(params); cb(null); }
+  };
+  const context = {
+    module: { exports: {} }, console: { log() {}, error() {} },
+    __dirname: path.join(__dirname, '..'),
+    process: { env: { GENERAL_CHAT_ID: '-1005994593887', PINNED_MESSAGE_ID: '118', BOT_USERNAME: 'Main_AXExBOT' } },
+    require(name) {
+      if (name === './database') return db;
+      if (name === './utils') return { topExclusionWhere: () => '1 = 1' };
+      return require(name);
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'update_pinned.js'), 'utf8'), context);
+  state.update = context.module.exports.updatePinnedMessage;
+  state.bot = { async editMessageText(text, options) { state.edits.push({ text, options }); } };
+  return state;
+}
+
+test('new chat edits message 118, recalculates totals and top, then resets daily stats', async () => {
+  const s = fixture();
+  await s.update(s.bot);
+  assert.equal(s.edits[0].options.chat_id, '-1005994593887');
+  assert.equal(s.edits[0].options.message_id, 118);
+  assert.match(s.edits[0].text, /&lt;Worker&gt;/);
+  assert.match(s.edits[0].text, /Main_AXExBOT\?start=profile_42/);
+  assert.match(s.edits[0].text, /boost\?c=5994593887/);
+  s.total = 2000; s.daily = 500; s.worker = 500;
+  await s.update(s.bot);
+  assert.match(s.edits[1].text, /Касса проекта -<\/b> 2\s000₽/);
+  assert.match(s.edits[1].text, /Касса за сутки -<\/b> 500₽/);
+  s.daily = 0; s.worker = 0;
+  await s.update(s.bot);
+  assert.match(s.edits[2].text, /Касса за сутки -<\/b> 0₽/);
+  assert.doesNotMatch(s.edits[2].text, /profile_42/);
+  assert.equal(s.writes.length, 0);
+});
+
+test('concurrent refreshes share one request and preserve premium emoji markup', async () => {
+  const s = fixture();
+  await Promise.all([s.update(s.bot), s.update(s.bot), s.update(s.bot)]);
+  assert.equal(s.edits.length, 1);
+  assert.equal((s.edits[0].text.match(/<tg-emoji /g) || []).length, 12);
+});

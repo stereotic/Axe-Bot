@@ -1,6 +1,6 @@
 const battlepass = require('./battlepass');
 
-const GENERAL_CHAT_ID = '-1003986505552';
+const GENERAL_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1005994593887');
 
 // Отправка в общий чат с повтором: вызов Telegram может временно упасть
 // (сетевой сбой/429), а уведомление о подарке не должно теряться.

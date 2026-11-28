@@ -13,7 +13,7 @@ const { sendPrizeNotifications } = require('./prize_notifications');
 const referrals = require('./referrals');
 
 const CASH_CHANNEL_ID = '-1003924744333'; // Общая касса
-const GENERAL_CHAT_ID = '-1003986505552'; // Общий чат
+const GENERAL_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1003986505552'); // Общий чат
 
 // Базовый «псевдо-ID» фейковых воркеров. Реальные Telegram ID меньше этой
 // границы, поэтому по ссылке профиля несложно понять, что это авто-аккаунт.

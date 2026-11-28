@@ -38,7 +38,10 @@ function getAxePassUrl() {
   return url;
 }
 
-let pinnedMessageId = null;
+const pinnedMessageIds = new Map();
+const pendingUpdates = new Map();
+const configuredChatId = () => String(process.env.GENERAL_CHAT_ID || '-1003986505552');
+const pinnedKey = (chatId) => `pinned_message_id:${chatId}`;
 
 function dbGet(sql, params = []) {
   return new Promise((resolve, reject) => {
@@ -58,17 +61,21 @@ function dbRun(sql, params = []) {
   });
 }
 
-async function savePinnedMessageId(messageId) {
-  pinnedMessageId = messageId;
-  await dbRun('INSERT OR REPLACE INTO stats (key, value) VALUES (?, ?)', ['pinned_message_id', String(messageId)])
+async function savePinnedMessageId(messageId, chatId = configuredChatId()) {
+  pinnedMessageIds.set(String(chatId), messageId);
+  // Закреп задан в .env: для обновления сообщения запись в БД не нужна.
+  if (String(chatId) === configuredChatId() && Number(process.env.PINNED_MESSAGE_ID) === messageId) return;
+  await dbRun('INSERT OR REPLACE INTO stats (key, value) VALUES (?, ?)', [pinnedKey(chatId), String(messageId)])
     .catch((err) => console.error('Error saving pinned message ID:', err));
 }
 
-async function loadPinnedMessageId() {
+async function loadPinnedMessageId(chatId = configuredChatId()) {
   try {
-    const row = await dbGet('SELECT value FROM stats WHERE key = ?', ['pinned_message_id']);
-    pinnedMessageId = row ? parseInt(row.value, 10) : null;
-    console.log('📌 Загружен ID закрепленного сообщения:', pinnedMessageId);
+    const configuredId = String(chatId) === configuredChatId() ? Number(process.env.PINNED_MESSAGE_ID) : 0;
+    const row = configuredId ? null : await dbGet('SELECT value FROM stats WHERE key = ?', [pinnedKey(chatId)]);
+    const messageId = configuredId || Number(row?.value);
+    if (Number.isSafeInteger(messageId) && messageId > 0) pinnedMessageIds.set(String(chatId), messageId);
+    console.log('📌 Загружен ID закрепленного сообщения:', chatId, pinnedMessageIds.get(String(chatId)));
   } catch (error) {
     console.error('Error loading pinned message ID:', error);
   }
@@ -79,8 +86,10 @@ async function findCurrentPinnedMessageId(bot, chatId) {
     const chat = await bot.getChat(chatId);
     const currentPinnedId = chat?.pinned_message?.message_id;
 
-    if (currentPinnedId) {
-      await savePinnedMessageId(currentPinnedId);
+    const me = bot.options?.username || process.env.BOT_USERNAME;
+    if (currentPinnedId && chat.pinned_message.from?.is_bot &&
+        chat.pinned_message.from?.username?.toLowerCase() === me?.replace(/^@/, '').toLowerCase()) {
+      await savePinnedMessageId(currentPinnedId, chatId);
       console.log('📌 Использую текущий закреп из чата:', currentPinnedId);
       return currentPinnedId;
     }
@@ -148,9 +157,9 @@ async function createPinnedMessageText() {
   const { dailyTotal, topWorker } = await getDailyStats();
 
   const usdRate = await getUsdRate();
-  const botUsername = process.env.BOT_USERNAME || 'AXE_xBOT';
+  const botUsername = (process.env.BOT_USERNAME || 'AXE_xBOT').replace(/^@/, '');
   const topWorkerName = topWorker && Number(topWorker.total_earned) > 0
-    ? (topWorker.name && topWorker.name !== '#' ? topWorker.name : `#${topWorker.username}`)
+    ? (topWorker.name && topWorker.name !== '#' ? topWorker.name : `#${topWorker.username || topWorker.user_id}`)
     : '';
   const topWorkerLink = topWorker && Number(topWorker.total_earned) > 0
     ? `https://t.me/${botUsername}?start=profile_${topWorker.user_id}`
@@ -160,7 +169,7 @@ async function createPinnedMessageText() {
     : '0';
 
   const topWorkerLine = topWorker && Number(topWorker.total_earned) > 0
-    ? `<tg-emoji emoji-id="5447351568917636032">🌶</tg-emoji><b>ТОП 1 ЗА СУТКИ</b> - <a href="${topWorkerLink}"><b>${topWorkerName}</b></a> - ${topWorkerAmount}₽`
+    ? `<tg-emoji emoji-id="5447351568917636032">🌶</tg-emoji><b>ТОП 1 ЗА СУТКИ</b> - <a href="${topWorkerLink}"><b>${String(topWorkerName).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</b></a> - ${topWorkerAmount}₽`
     : `<tg-emoji emoji-id="5447351568917636032">🌶</tg-emoji><b>ТОП 1 ЗА СУТКИ</b> -`;
 
   const battlePassUrl = getBattlePassUrl();
@@ -175,7 +184,7 @@ async function createPinnedMessageText() {
 ${topWorkerLine}
 
 <tg-emoji emoji-id="5445361044849467275">🏗️</tg-emoji><b>Инфраструктура</b>
-┣<b>Основной бот -</b> <a href="https://t.me/AXE_xBot"><b>ССЫЛКА</b></a>
+┣<b>Основной бот -</b> <a href="https://t.me/${botUsername}"><b>ССЫЛКА</b></a>
 ┣<b>Feedback -</b> <a href="https://t.me/FeedbackAXEbot"><b>ССЫЛКА</b></a>
 ┣<b>Материалы -</b> <a href="https://t.me/+_ar-kJayFPExNmMy"><b>ССЫЛКА</b></a>
 ┣<b>Профиты -</b> <a href="https://axe.crystalcards.store/?v=2"><b>ОТКРЫТЬ</b></a>
@@ -200,7 +209,7 @@ ${topWorkerLine}
 <b>2.</b> Топ 1 суток +5% к выплате профита
 <b>3.</b> <tg-emoji emoji-id="5449873797052148929">🎟</tg-emoji><a href="${battlePassUrl || 'https://axe.crystalcards.store/pass'}"><b>AXE PASS</b></a><tg-emoji emoji-id="5449873797052148929">🎟</tg-emoji>
 
-<tg-emoji emoji-id="5445101435551261855">⚡️</tg-emoji><a href="https://t.me/boost?c=3986505552"><b>BOOST CHAT</b></a>
+<tg-emoji emoji-id="5445101435551261855">⚡️</tg-emoji><a href="https://t.me/boost?c=${configuredChatId().replace(/^-100/, '')}"><b>BOOST CHAT</b></a>
 
 <b>AXE TEAM</b> - "Все великие достижения требовали времени."`;
 }
@@ -221,19 +230,28 @@ async function createPinnedMessage(bot, chatId, messageText) {
   });
 
   await bot.pinChatMessage(chatId, sentMessage.message_id, { disable_notification: true });
-  await savePinnedMessageId(sentMessage.message_id);
+  await savePinnedMessageId(sentMessage.message_id, chatId);
   console.log('✅ Закрепленное сообщение создано, ID:', sentMessage.message_id);
 }
 
-async function updatePinnedMessage(bot, GENERAL_CHAT_ID) {
+function updatePinnedMessage(bot, chatId = configuredChatId()) {
+  const key = String(chatId);
+  if (pendingUpdates.has(key)) return pendingUpdates.get(key);
+  const update = updatePinnedMessageInner(bot, key).finally(() => pendingUpdates.delete(key));
+  pendingUpdates.set(key, update);
+  return update;
+}
+
+async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
   try {
+    if (!pinnedMessageIds.has(String(GENERAL_CHAT_ID))) await loadPinnedMessageId(GENERAL_CHAT_ID);
     const messageText = await createPinnedMessageText();
-    const targetPinnedId = pinnedMessageId || await findCurrentPinnedMessageId(bot, GENERAL_CHAT_ID);
+    const targetPinnedId = pinnedMessageIds.get(String(GENERAL_CHAT_ID)) || await findCurrentPinnedMessageId(bot, GENERAL_CHAT_ID);
 
     if (targetPinnedId) {
       try {
         await editPinnedMessage(bot, GENERAL_CHAT_ID, targetPinnedId, messageText);
-        await savePinnedMessageId(targetPinnedId);
+        await savePinnedMessageId(targetPinnedId, GENERAL_CHAT_ID);
         console.log('✅ Закрепленное сообщение обновлено:', targetPinnedId);
         return;
       } catch (error) {

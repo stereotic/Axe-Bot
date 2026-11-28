@@ -1,5 +1,6 @@
 require('dotenv').config();
 const TelegramBot = require('node-telegram-bot-api');
+const { telegramRequestOptions } = require('./telegram_proxy');
 const db = require('./database');
 const keyboards = require('./keyboards');
 const utils = require('./utils');
@@ -38,7 +39,7 @@ const PAYOUT_ADMIN_IDS = [6383039210, 7800697491]; // ID для получени
 // ID каналов для profit system
 const ACCOUNTING_CHAT_ID = '-1003606797013'; // Бухгалтерия
 const CASH_CHANNEL_ID = '-1003924744333'; // Общая касса (https://t.me/+euO9gzLMUMFhNmJi)
-const GENERAL_CHAT_ID = '-1003986505552'; // Общий чат
+const GENERAL_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1003986505552'); // Общий чат
 
 const GROOMING_COMMUNITY = {
   key: 'grooming',
@@ -88,7 +89,7 @@ const broadcastMode = {};
 const profitDeleteState = {};
 
 // ID каналов для проверки подписки
-const REQUIRED_CHAT_ID = '-1003986505552'; // AXE | CHAT (https://t.me/+IfB7hA8SPC1lODc6)
+const REQUIRED_CHAT_ID = GENERAL_CHAT_ID; // AXE | CHAT (https://t.me/+IfB7hA8SPC1lODc6)
 const REQUIRED_CHANNEL_ID = '-1003772027635'; // AXE | NEWS (https://t.me/+hycJ-0Zv4d4yOGRi)
 
 const telegramProxy = process.env.TELEGRAM_PROXY?.trim();
@@ -102,7 +103,7 @@ const botOptions = {
   }
 };
 if (telegramProxy) {
-  botOptions.request = { proxy: telegramProxy };
+  botOptions.request = telegramRequestOptions(telegramProxy);
   console.log(`🌐 Telegram API через прокси: ${new URL(telegramProxy).host}`);
 }
 
@@ -427,8 +428,8 @@ function getTopWorkerToday(callback) {
   });
 }
 
-// Закреп: касса/топ за сутки из БД (обновление каждые 10 мин, сутки по localtime)
-setInterval(() => updatePinnedMessage(bot, GENERAL_CHAT_ID), 10 * 60 * 1000);
+// Закреп: пересчёт из БД после профитов и раз в минуту, включая смену суток.
+setInterval(() => updatePinnedMessage(bot, GENERAL_CHAT_ID), Math.max(10000, Number(process.env.PINNED_UPDATE_INTERVAL_MS) || 60000));
 
 // Первое обновление через 5 секунд после запуска (с загрузкой ID из базы)
 setTimeout(async () => {
@@ -3858,7 +3859,7 @@ bot.onText(/\/me/, async (msg) => {
 
 // Команда /ref — индивидуальная ссылка приглашения + статистика по ней.
 // Доступна всем, в меню команд не добавляется (см. bot.setMyCommands выше).
-const REF_GENERAL_CHAT_ID = '-1003986505552'; // Общий чат
+const REF_GENERAL_CHAT_ID = GENERAL_CHAT_ID; // Общий чат
 
 // Старая реализация оставлена недоступной на один релиз для безопасного отката.
 // Legacy body is kept only as rollback reference and must never receive a Telegram command.

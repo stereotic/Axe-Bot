@@ -1,9 +1,10 @@
 require('dotenv').config();
 const http = require('http');
-const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const request = require('request');
+const { telegramRequestOptions } = require('./telegram_proxy');
 const battlepass = require('./battlepass');
 const db = require('./database');
 
@@ -88,16 +89,14 @@ function sendJson(res, code, payload) {
 
 function httpsBuffer(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, (response) => {
+    request.get({ url, ...telegramRequestOptions(process.env.TELEGRAM_PROXY), encoding: null, timeout: 15000 }, (error, response, body) => {
+      if (error) return reject(new Error(error.code || 'image download failed'));
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        response.resume();
         reject(new Error(`HTTP ${response.statusCode}`));
         return;
       }
-      const chunks = [];
-      response.on('data', chunk => chunks.push(chunk));
-      response.on('end', () => resolve(Buffer.concat(chunks)));
-    }).on('error', reject);
+      resolve(body);
+    });
   });
 }
 
