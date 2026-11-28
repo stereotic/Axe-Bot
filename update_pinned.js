@@ -177,7 +177,7 @@ ${topWorkerLine}
 <tg-emoji emoji-id="5445361044849467275">🏗️</tg-emoji><b>Инфраструктура</b>
 ┣<b>Основной бот -</b> <a href="https://t.me/AXE_xBot"><b>ССЫЛКА</b></a>
 ┣<b>Feedback -</b> <a href="https://t.me/FeedbackAXEbot"><b>ССЫЛКА</b></a>
-┣<b>Материалы -</b> <a href="https://t.me/+GMixQrZvJkQ4ODE6"><b>ССЫЛКА</b></a>
+┣<b>Материалы -</b> <a href="https://t.me/+_ar-kJayFPExNmMy"><b>ССЫЛКА</b></a>
 ┣<b>Профиты -</b> <a href="https://axe.crystalcards.store/?v=2"><b>ОТКРЫТЬ</b></a>
 ┣<b>AXE PASS -</b> <a href="https://axe.crystalcards.store/pass"><b>ОТКРЫТЬ</b></a>
 ┣<b>AXE NEWS -</b> <a href="https://t.me/+hycJ-0Zv4d4yOGRi"><b>ССЫЛКА</b></a>

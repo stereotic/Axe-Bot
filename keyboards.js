@@ -78,7 +78,7 @@ const keyboards = {
   work: {
     inline_keyboard: [
       [{ text: 'WORK-Панель', web_app: { url: 'https://enixbit.com/worker' } }],
-      [{ text: 'Материалы', url: 'https://t.me/+GMixQrZvJkQ4ODE6' }],
+      [{ text: 'Материалы', url: 'https://t.me/+_ar-kJayFPExNmMy' }],
       [{ text: 'Назад в меню', callback_data: 'back_to_menu' }]
     ]
   },
@@ -87,7 +87,7 @@ const keyboards = {
     inline_keyboard: [
       [{ text: 'Work-Панель', web_app: { url: 'https://limebet.top/traffpanel' } }],
       [{ text: 'Расписание матчей', url: 'https://t.me/+fDxvm7h765ZjZDQy' }],
-      [{ text: 'Материалы', url: 'https://t.me/+GMixQrZvJkQ4ODE6' }],
+      [{ text: 'Материалы', url: 'https://t.me/+_ar-kJayFPExNmMy' }],
       [{ text: 'Назад в меню', callback_data: 'back_to_menu' }]
     ]
   },
@@ -161,7 +161,7 @@ const keyboards = {
 
   materials: {
     inline_keyboard: [
-      [{ text: 'Материалы', callback_data: 'show_materials' }],
+      [{ text: 'Материалы', url: 'https://t.me/+_ar-kJayFPExNmMy' }],
       [{ text: 'Назад', callback_data: 'work' }]
     ]
   },

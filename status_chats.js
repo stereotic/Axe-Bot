@@ -9,7 +9,7 @@ const OPEN_CHAT_LINKS = {
   general: 'https://t.me/+IfB7hA8SPC1lODc6',
   profits: 'https://t.me/+euO9gzLMUMFhNmJi',
   news: 'https://t.me/+hycJ-0Zv4d4yOGRi',
-  materials: 'https://t.me/+GMixQrZvJkQ4ODE6'
+  materials: 'https://t.me/+_ar-kJayFPExNmMy'
 };
 const PROFITS_APP_URL = process.env.BATTLEPASS_URL || 'https://axe.crystalcards.store';
 

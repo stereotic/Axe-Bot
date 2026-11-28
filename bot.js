@@ -4392,7 +4392,7 @@ bot.onText(/\/materials/, async (msg) => {
 
   const materialsKeyboard = {
     inline_keyboard: [
-      [{ text: 'Материалы', url: 'https://t.me/+GMixQrZvJkQ4ODE6' }]
+      [{ text: 'Материалы', url: 'https://t.me/+_ar-kJayFPExNmMy' }]
     ]
   };
 
