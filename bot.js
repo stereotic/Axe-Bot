@@ -90,7 +90,7 @@ const profitDeleteState = {};
 
 // ID каналов для проверки подписки
 const REQUIRED_CHAT_ID = GENERAL_CHAT_ID; // AXE | CHAT (https://t.me/+IfB7hA8SPC1lODc6)
-const REQUIRED_CHANNEL_ID = '-1003772027635'; // AXE | NEWS (https://t.me/+hycJ-0Zv4d4yOGRi)
+const REQUIRED_CHANNEL_ID = '-1005861990145'; // AXE | NEWS (https://t.me/+hycJ-0Zv4d4yOGRi)
 
 const telegramProxy = process.env.TELEGRAM_PROXY?.trim();
 const botOptions = {
