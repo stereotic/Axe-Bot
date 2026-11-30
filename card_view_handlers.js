@@ -3,6 +3,11 @@ const db = require('./database');
 const utils = require('./utils');
 const path = require('path');
 const CARD_BANNER = path.join(__dirname, 'images', 'card_banner_quote.png');
+const CARD_CAPTION = [
+  '<b>Реквизиты от 3.000₽ до 1.000.000₽ Локал РУ <tg-emoji emoji-id="5427099410842540576">💳</tg-emoji></b>',
+  '<b><tg-emoji emoji-id="5449873797052148929">💸</tg-emoji>Выплата 80% чеки до 15.000₽</b>',
+  '<b><tg-emoji emoji-id="5452073202559786113">💱</tg-emoji>Курс: 92₽</b>'
+].join('\n\n');
 const CARD_BUTTON = {
   text: 'Взять реквизиты',
   icon_custom_emoji_id: '5454073540628226605',
@@ -27,12 +32,6 @@ function getCardViewOptions(userId, chatType = 'private') {
 
 function getBotUsername() {
   return process.env.BOT_USERNAME || 'AXE_xBOT';
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
 }
 
 function createRequestButton(chatType) {
@@ -274,7 +273,7 @@ function setupCardViewHandlers(bot) {
 function sendCardMessage(bot, chatId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = escapeHtml(cardSystem.formatCardRequisite(card));
+  const cardText = CARD_CAPTION;
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
   return bot.sendPhoto(chatId, CARD_BANNER, {
@@ -287,7 +286,7 @@ function sendCardMessage(bot, chatId, userId, cards, options = {}) {
 function editCardMessage(bot, chatId, messageId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = escapeHtml(cardSystem.formatCardRequisite(card));
+  const cardText = CARD_CAPTION;
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
   bot.editMessageCaption(cardText, {
