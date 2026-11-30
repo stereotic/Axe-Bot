@@ -2,7 +2,12 @@ const cardSystem = require('./card_system');
 const db = require('./database');
 const utils = require('./utils');
 const path = require('path');
-const CARD_BANNER = path.join(__dirname, 'images', 'card_banner.jpg');
+const CARD_BANNER = path.join(__dirname, 'images', 'card_banner_quote.png');
+const CARD_BUTTON = {
+  text: 'Взять реквизиты',
+  icon_custom_emoji_id: '5454073540628226605',
+  url: 'https://t.me/Fin_AXE'
+};
 
 // Временное хранилище для текущего индекса карты у каждого пользователя
 const userCardIndex = {};
@@ -269,7 +274,7 @@ function setupCardViewHandlers(bot) {
 function sendCardMessage(bot, chatId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = `<blockquote>${escapeHtml(cardSystem.formatCardRequisite(card))}</blockquote>`;
+  const cardText = escapeHtml(cardSystem.formatCardRequisite(card));
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
   return bot.sendPhoto(chatId, CARD_BANNER, {
@@ -282,7 +287,7 @@ function sendCardMessage(bot, chatId, userId, cards, options = {}) {
 function editCardMessage(bot, chatId, messageId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = `<blockquote>${escapeHtml(cardSystem.formatCardRequisite(card))}</blockquote>`;
+  const cardText = escapeHtml(cardSystem.formatCardRequisite(card));
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
   bot.editMessageCaption(cardText, {
@@ -298,29 +303,7 @@ function editCardMessage(bot, chatId, messageId, userId, cards, options = {}) {
 }
 
 function createCardKeyboard(card, currentIndex, totalCards, options = {}) {
-  const { chatType = 'private', showBackToMenu = false } = options;
-  const genderEmoji = cardSystem.getGenderEmoji(card.gender);
-  const countryFlag = cardSystem.getCountryFlag(card.country);
-  const requestButton = { text: 'Запросить реквизит', url: 'https://t.me/Fin_AXE' };
-
-  const checkButton = createCheckButton(chatType);
-
-  const rows = [
-    [{ text: 'Уведомления', callback_data: 'card_notifications' }],
-    [checkButton],
-    [requestButton],
-    [
-      { text: '<', callback_data: 'card_nav_left' },
-      { text: `Инфо`, callback_data: 'card_info' },
-      { text: '>', callback_data: 'card_nav_right' }
-    ]
-  ];
-
-  if (showBackToMenu) {
-    rows.push([{ text: 'Назад в меню', callback_data: 'back_to_menu' }]);
-  }
-
-  return { inline_keyboard: rows };
+  return { inline_keyboard: [[CARD_BUTTON]] };
 }
 
 function noCardsRequestButton(chatType) {
@@ -331,17 +314,7 @@ function noCardsRequestButton(chatType) {
 }
 
 function createNoCardsKeyboard(options = {}) {
-  const { chatType = 'private', showBackToMenu = false } = options;
-  const rows = [
-    [noCardsRequestButton(chatType)],
-    [{ text: 'Обновить', callback_data: 'card_refresh' }]
-  ];
-
-  if (showBackToMenu) {
-    rows.push([{ text: 'Назад в меню', callback_data: 'back_to_menu' }]);
-  }
-
-  return { inline_keyboard: rows };
+  return { inline_keyboard: [[CARD_BUTTON]] };
 }
 
 function sendNoCardsMessage(bot, chatId, options = {}) {
