@@ -1322,7 +1322,7 @@ if (fs.existsSync(bookmakerImagePath)) {
 
     case 'community':
       bot.answerCallbackQuery(query.id);
-      const communityBannerPath = path.join(__dirname, 'images', 'community-list-banner.jpg');
+      const communityBannerPath = path.join(__dirname, 'images', 'community-list-banner-v2.png');
       const communityKeyboard = {
         inline_keyboard: [
           [{ text: 'GROOMING COMMUNITY', icon_custom_emoji_id: '5451767267744328949', callback_data: 'community_grooming' }],
