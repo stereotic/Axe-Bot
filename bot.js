@@ -4100,7 +4100,7 @@ bot.onText(/\/staff/, async (msg) => {
 ┗ @Fin_AXE
 
 ┏<tg-emoji emoji-id="5967280668885913944">🗣</tg-emoji><b>Feedback</b>
-┗ @FeedbackAXEbot
+┗ @AXE_TEAM_Official
 
 <tg-emoji emoji-id="5276240711795107620">⚠️</tg-emoji><b>Администрация AXE TEAM никогда не пишет первой</b>`;
 
