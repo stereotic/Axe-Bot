@@ -1,6 +1,8 @@
 const cardSystem = require('./card_system');
 const db = require('./database');
 const utils = require('./utils');
+const path = require('path');
+const CARD_BANNER = path.join(__dirname, 'images', 'card_banner.jpg');
 
 // Временное хранилище для текущего индекса карты у каждого пользователя
 const userCardIndex = {};
@@ -20,6 +22,12 @@ function getCardViewOptions(userId, chatType = 'private') {
 
 function getBotUsername() {
   return process.env.BOT_USERNAME || 'AXE_xBOT';
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
 }
 
 function createRequestButton(chatType) {
@@ -250,7 +258,9 @@ function setupCardViewHandlers(bot) {
         }
 
         userCardIndex[userId] = 0;
-        editCardMessage(bot, chatId, query.message.message_id, userId, cards, viewOptions);
+        sendCardMessage(bot, chatId, userId, cards, viewOptions)
+          .then(() => bot.deleteMessage(chatId, query.message.message_id).catch(() => {}))
+          .catch((error) => console.error('card_refresh failed:', error.message));
       });
     }
   });
@@ -259,10 +269,11 @@ function setupCardViewHandlers(bot) {
 function sendCardMessage(bot, chatId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = cardSystem.formatCardRequisite(card);
+  const cardText = `<blockquote>${escapeHtml(cardSystem.formatCardRequisite(card))}</blockquote>`;
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
-  return bot.sendMessage(chatId, cardText, {
+  return bot.sendPhoto(chatId, CARD_BANNER, {
+    caption: cardText,
     parse_mode: 'HTML',
     reply_markup: keyboard
   });
@@ -271,10 +282,10 @@ function sendCardMessage(bot, chatId, userId, cards, options = {}) {
 function editCardMessage(bot, chatId, messageId, userId, cards, options = {}) {
   const index = userCardIndex[userId] || 0;
   const card = cards[index];
-  const cardText = cardSystem.formatCardRequisite(card);
+  const cardText = `<blockquote>${escapeHtml(cardSystem.formatCardRequisite(card))}</blockquote>`;
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
-  bot.editMessageText(cardText, {
+  bot.editMessageCaption(cardText, {
     chat_id: chatId,
     message_id: messageId,
     parse_mode: 'HTML',
@@ -290,7 +301,7 @@ function createCardKeyboard(card, currentIndex, totalCards, options = {}) {
   const { chatType = 'private', showBackToMenu = false } = options;
   const genderEmoji = cardSystem.getGenderEmoji(card.gender);
   const countryFlag = cardSystem.getCountryFlag(card.country);
-  const requestButton = createRequestButton(chatType);
+  const requestButton = { text: 'Запросить реквизит', url: 'https://t.me/Fin_AXE' };
 
   const checkButton = createCheckButton(chatType);
 
