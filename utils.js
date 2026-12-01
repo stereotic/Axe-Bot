@@ -223,7 +223,7 @@ function buildAccountingText({ direction, directionName, username, amount, worke
 }
 
 // Общий чат проекта — эталон членства: юзер, состоящий в нём, считается зарегистрированным.
-const MEMBER_CHAT_ID = '-1003986505552';
+const MEMBER_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1003986505552');
 
 // Премиум-эмодзи публикации профита: до 50к — один набор, свыше — другой.
 const PROFIT_EMOJI_THRESHOLD = 50000;
@@ -260,29 +260,39 @@ function isSubscribedChatMember(member) {
 
 // Если юзер отсутствует в БД или не одобрен — пускаем по факту членства в общем чате
 // и чиним запись (создаём/ставим application_approved = 1). Возвращает true при допуске.
-function ensureMemberAccess(bot, userId, contact) {
+function ensureMemberAccess(bot, userId, contact, sourceChatId) {
   return new Promise((resolve) => {
-    bot.getChatMember(MEMBER_CHAT_ID, userId)
+    const membership = String(sourceChatId) === MEMBER_CHAT_ID
+      ? Promise.resolve({ status: 'member' })
+      : bot.getChatMember(MEMBER_CHAT_ID, userId);
+    membership
       .then((member) => {
         if (!isSubscribedChatMember(member)) return resolve(false);
         const username = (contact && contact.username) || '';
         db.get('SELECT user_id FROM users WHERE user_id = ?', [userId], (err, existing) => {
-          if (!err && existing) {
+          if (err) {
+            console.error('ensureMemberAccess DB read error:', err.message);
+            return resolve(false);
+          }
+          if (existing) {
             db.run(
               'UPDATE users SET application_approved = 1, username = COALESCE(NULLIF(?, ""), username) WHERE user_id = ?',
               [username, userId],
-              () => resolve(true)
+              (writeErr) => resolve(!writeErr)
             );
           } else {
             db.run(
               'INSERT OR IGNORE INTO users (user_id, username, name, status, application_approved, welcome_keyboard_sent, profile_hidden) VALUES (?, ?, ?, ?, 1, 1, 1)',
               [userId, username, username || '#', 'NEW'],
-              () => resolve(true)
+              (writeErr) => resolve(!writeErr)
             );
           }
         });
       })
-      .catch(() => resolve(false));
+      .catch((error) => {
+        console.error('ensureMemberAccess getChatMember error:', error.message);
+        resolve(false);
+      });
   });
 }
 

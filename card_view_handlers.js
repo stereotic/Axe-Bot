@@ -3,6 +3,7 @@ const db = require('./database');
 const utils = require('./utils');
 const path = require('path');
 const { getUsdRate } = require('./update_pinned');
+const { retryTelegramTls } = require('./telegram_proxy');
 const CARD_BANNER = path.join(__dirname, 'images', 'card_banner_quote.png');
 function cardCaption(rate) {
   return [
@@ -124,7 +125,7 @@ function setupCardViewHandlers(bot) {
       }
 
       // Юзер есть в общем чате, но в БД не одобрен/не создан — членство = регистрация.
-      utils.ensureMemberAccess(bot, userId, msg.from).then((granted) => {
+      utils.ensureMemberAccess(bot, userId, msg.from, chatId).then((granted) => {
         if (granted) {
           openCardView(bot, chatId, userId, { chatType: msg.chat.type, showBackToMenu: false });
           return;
@@ -279,11 +280,19 @@ async function sendCardMessage(bot, chatId, userId, cards, options = {}) {
   const cardText = cardCaption(await getUsdRate());
   const keyboard = createCardKeyboard(card, index, cards.length, options);
 
-  return bot.sendPhoto(chatId, CARD_BANNER, {
-    caption: cardText,
-    parse_mode: 'HTML',
-    reply_markup: keyboard
-  });
+  try {
+    return await retryTelegramTls(() => bot.sendPhoto(chatId, CARD_BANNER, {
+      caption: cardText,
+      parse_mode: 'HTML',
+      reply_markup: keyboard
+    }));
+  } catch (error) {
+    console.error('card photo send failed, trying text:', error.message);
+    return retryTelegramTls(() => bot.sendMessage(chatId, cardText.replace(/<tg-emoji[^>]*>(.*?)<\/tg-emoji>/g, '$1'), {
+      parse_mode: 'HTML',
+      reply_markup: { inline_keyboard: [[{ text: CARD_BUTTON.text, url: CARD_BUTTON.url }]] }
+    }));
+  }
 }
 
 async function editCardMessage(bot, chatId, messageId, userId, cards, options = {}) {

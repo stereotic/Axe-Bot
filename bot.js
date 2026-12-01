@@ -1,6 +1,6 @@
 require('dotenv').config();
 const TelegramBot = require('node-telegram-bot-api');
-const { telegramRequestOptions } = require('./telegram_proxy');
+const { telegramRequestOptions, retryTelegramTls } = require('./telegram_proxy');
 const db = require('./database');
 const keyboards = require('./keyboards');
 const utils = require('./utils');
@@ -740,7 +740,7 @@ async function requireFullAccess(userId, chatId, contact) {
   if (user && Number(user.application_approved) === 1) return true;
 
   if (contact) {
-    const granted = await utils.ensureMemberAccess(bot, userId, contact);
+    const granted = await utils.ensureMemberAccess(bot, userId, contact, chatId);
     if (granted) return true;
   }
 
@@ -915,10 +915,10 @@ function replaceMenuMessage(chatId, messageId, opts) {
     });
   };
 
-  return Promise.resolve(editInPlace())
+  return retryTelegramTls(editInPlace)
     .catch((err) => {
       console.error(`editMenu failed for ${chatId}, fallback to resend:`, telegramErrorSummary(err));
-      return renderNew().then(() => bot.deleteMessage(chatId, messageId).catch(() => {}));
+      return retryTelegramTls(renderNew).then(() => bot.deleteMessage(chatId, messageId).catch(() => {}));
     })
     .catch((err) => {
       console.error(`replaceMenuMessage failed for ${chatId}:`, telegramErrorSummary(err));
