@@ -8,7 +8,7 @@ const CARD_BANNER = path.join(__dirname, 'images', 'card_banner_quote.png');
 function cardCaption(rate) {
   return [
     '<b>Реквизиты от 3.000₽ до 1.000.000₽ Локал РУ <tg-emoji emoji-id="5427099410842540576">💳</tg-emoji></b>',
-    '<b><tg-emoji emoji-id="5449873797052148929">💸</tg-emoji>Выплата 80% чеки до 15.000₽</b>',
+    '<b><tg-emoji emoji-id="5449873797052148929">💸</tg-emoji>Акция: Выплата 80% чеки до 15.000₽</b>',
     `<b><tg-emoji emoji-id="5452073202559786113">💱</tg-emoji>Курс: ${rate}₽</b>`
   ].join('\n\n');
 }
