@@ -723,7 +723,7 @@ function hasFullAccess(user) {
 // Допуск к командам бота — только полностью принятые пользователи.
 // Если юзер в чате, но в БД не одобрен/не создан (не проходил /start) —
 // членство в общем чате считается достаточным доказательством регистрации.
-async function requireFullAccess(userId, chatId, contact) {
+async function requireFullAccess(userId, chatId, contact, chatType) {
   const user = await new Promise((resolve) => {
     db.get('SELECT application_approved FROM users WHERE user_id = ?', [userId], (err, user) => {
       if (err) {
@@ -740,8 +740,12 @@ async function requireFullAccess(userId, chatId, contact) {
   if (user && Number(user.application_approved) === 1) return true;
 
   if (contact) {
-    const granted = await utils.ensureMemberAccess(bot, userId, contact, chatId);
+    const granted = await utils.ensureMemberAccess(bot, userId, contact, chatId, chatType);
     if (granted) return true;
+    if (granted === null) {
+      bot.sendMessage(chatId, '❌ Не удалось проверить доступ. Попробуйте ещё раз.').catch(() => {});
+      return false;
+    }
   }
 
   bot.sendMessage(chatId, '❌ Команда недоступна. Пройдите регистрацию и дождитесь одобрения заявки администрацией.')
@@ -3670,13 +3674,21 @@ ${withdrawal.check_message || ''}`;
   if (protectedCallbacks.includes(data) || data === 'community_grooming' ||
       data === 'community_join_grooming' || data === 'create_community' || data.startsWith('wallet_confirm_') ||
       data.startsWith('show_mentor_') || data.startsWith('assign_mentor_')) {
-    db.get('SELECT application_approved FROM users WHERE user_id = ?', [userId], (err, user) => {
-      if (err || !user || Number(user.application_approved) !== 1) {
-        bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен. Пройдите процесс регистрации.' });
+    db.get('SELECT application_approved FROM users WHERE user_id = ?', [userId], async (err, user) => {
+      if (err) {
+        bot.answerCallbackQuery(query.id, { text: '❌ Не удалось проверить доступ. Попробуйте ещё раз.' });
         return;
       }
+      if (!user || Number(user.application_approved) !== 1) {
+        const granted = await utils.ensureMemberAccess(bot, userId, query.from, chatId, query.message.chat.type);
+        if (!granted) {
+          bot.answerCallbackQuery(query.id, { text: granted === null
+            ? '❌ Не удалось проверить доступ. Попробуйте ещё раз.'
+            : '❌ Доступ запрещен. Пройдите процесс регистрации.' });
+          return;
+        }
+      }
 
-      // Продолжаем обработку если заявка одобрена
       handleProtectedCallback(query, data, chatId, userId);
     });
     return;
@@ -3834,7 +3846,7 @@ bot.onText(/\/kassaq(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
 bot.onText(/\/me/, async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-  if (!(await requireFullAccess(userId, chatId, msg.from))) return;
+  if (!(await requireFullAccess(userId, chatId, msg.from, msg.chat.type))) return;
   const isPrivateChat = msg.chat.type === 'private';
 
   getUser(userId, async (err, user) => {
@@ -4086,7 +4098,7 @@ bot.onText(/^\/ref(?:@[\w_]+)?(?:\s+(.*))?$/, async (msg, match) => {
 // Команда /staff
 bot.onText(/\/staff/, async (msg) => {
   const chatId = msg.chat.id;
-  if (!(await requireFullAccess(msg.from.id, chatId, msg.from))) return;
+  if (!(await requireFullAccess(msg.from.id, chatId, msg.from, msg.chat.type))) return;
   const staffText = `<tg-emoji emoji-id="5357069174512303778">🦺</tg-emoji><b>Лица администрации</b>
 
 ┏ <tg-emoji emoji-id="5992157823838984339">👨‍🏫</tg-emoji><b>Кураторы</b>
@@ -4191,7 +4203,7 @@ bot.onText(/\/cur(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   if (msg.chat.type !== 'private') return;
-  if (!(await requireFullAccess(userId, chatId, msg.from))) return;
+  if (!(await requireFullAccess(userId, chatId, msg.from, msg.chat.type))) return;
 
   const mentor = getMentorByUsername(msg.from.username);
   if (!mentor) {
@@ -4341,7 +4353,7 @@ const buildTopContent = (period) => new Promise((resolve) => {
 // Команда /top - Топ 10 за все время (переключение периодов по кнопкам)
 bot.onText(/\/(top|топ)(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   const chatId = msg.chat.id;
-  if (!(await requireFullAccess(msg.from.id, chatId, msg.from))) return;
+  if (!(await requireFullAccess(msg.from.id, chatId, msg.from, msg.chat.type))) return;
 
   buildTopContent('all').then(({ text, reply_markup }) => {
     bot.sendMessage(chatId, text, { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup }).catch(err => {
@@ -4389,7 +4401,7 @@ bot.on('callback_query', (query) => {
 // Команда /materials
 bot.onText(/\/materials/, async (msg) => {
   const chatId = msg.chat.id;
-  if (!(await requireFullAccess(msg.from.id, chatId, msg.from))) return;
+  if (!(await requireFullAccess(msg.from.id, chatId, msg.from, msg.chat.type))) return;
 
   const materialsKeyboard = {
     inline_keyboard: [

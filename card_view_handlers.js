@@ -125,9 +125,13 @@ function setupCardViewHandlers(bot) {
       }
 
       // Юзер есть в общем чате, но в БД не одобрен/не создан — членство = регистрация.
-      utils.ensureMemberAccess(bot, userId, msg.from, chatId).then((granted) => {
+      utils.ensureMemberAccess(bot, userId, msg.from, chatId, msg.chat.type).then((granted) => {
         if (granted) {
           openCardView(bot, chatId, userId, { chatType: msg.chat.type, showBackToMenu: false });
+          return;
+        }
+        if (granted === null) {
+          bot.sendMessage(chatId, '❌ Не удалось проверить доступ. Попробуйте ещё раз.').catch(() => {});
           return;
         }
         bot.sendMessage(chatId, '❌ Команда недоступна. Пройдите регистрацию и дождитесь одобрения заявки администрацией.').catch(() => {});

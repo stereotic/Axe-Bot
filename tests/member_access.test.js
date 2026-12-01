@@ -41,3 +41,16 @@ test('private request checks membership in the configured general chat', async (
   assert.equal(await utils.ensureMemberAccess(bot, 42, { username: 'worker' }, 42), true);
   assert.equal(queriedChat, '-1005994593887');
 });
+
+test('a command sent in another group confirms membership without a lookup', async () => {
+  const { utils, calls } = fixture();
+  const bot = { getChatMember() { throw new Error('must not query'); } };
+  assert.equal(await utils.ensureMemberAccess(bot, 42, { username: 'worker' }, -1007777777777, 'supergroup'), true);
+  assert.equal(calls.length, 1);
+});
+
+test('a temporary membership lookup error is distinct from a denied member', async () => {
+  const { utils } = fixture();
+  const bot = { getChatMember() { return Promise.reject(new Error('TLS unavailable')); } };
+  assert.equal(await utils.ensureMemberAccess(bot, 42, { username: 'worker' }, 42, 'private'), null);
+});
