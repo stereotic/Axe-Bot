@@ -14,6 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const profileBanner = require('./profile_banner');
+const messageTemplates = require('./message_templates');
 const { loadPinnedMessageId, updatePinnedMessage } = require('./update_pinned');
 const { setupRassSystem, isRassEditing, cancelRassEdit } = require('./rass');
 const { startBattlePassServer } = require('./battlepass_server');
@@ -347,19 +348,7 @@ const INFO_BANNER = () => {
 
       const projectBalance = parseInt(row?.total || '0');
       const totalProfits = parseInt(row?.count || '0');
-      const banner = `<tg-emoji emoji-id="5987880246865565644">💸</tg-emoji><b>Выплаты:
-┏Пополнение - 75%
-┣ТП Биржа - 10%
-┗Прямой перевод - 77%</b>
-
-<tg-emoji emoji-id="5956561916573782596">🏠</tg-emoji><b>Сервисы:
-┏ Биржа WEB
-┗ Букмекер WEB</b>
-
-<tg-emoji emoji-id="5258330865674494479">🏦</tg-emoji><b>Касса проекта: </b><b><i>${projectBalance.toLocaleString('en-US')}₽</i>
-┗Кол-во профитов: </b><b><i>${totalProfits} шт</i></b>
-
-<tg-emoji emoji-id="5258419835922030550">📆</tg-emoji>Дата открытия проекта 06.06.2026`;
+      const banner = messageTemplates.info(projectBalance, totalProfits);
 
       infoBannerCache = { text: banner, timestamp: now };
       resolve(banner);
@@ -367,35 +356,8 @@ const INFO_BANNER = () => {
   });
 };
 
-const WORK_INFO = `<b><tg-emoji emoji-id="5257969839313526622">🏠</tg-emoji>Сервис: Биржа WEB </b><i>(TRADE, NFT, Акции, Exchange)</i>
-
-<tg-emoji emoji-id="5260730055880876557">🌐</tg-emoji><b>Сайт:</b>
-<b>┗ <a href="https://enixbit.com">https://enixbit.com</a></b>
-
-<tg-emoji emoji-id="5253959125838090076">👁</tg-emoji><b>Фейк отзывы:</b>
-<b>┏ <a href="https://zeronoise.wiki/">https://zeronoise.wiki/</a>
-┗ <a href="https://kursiv.world/">https://kursiv.world/</a></b>
-
-<tg-emoji emoji-id="5258513401784573443">👾</tg-emoji><b>ТП</b>
-<b>┗ [9-21] @arachnophobia_AXE</b>
-
-<b><tg-emoji emoji-id="5258328383183396223">📚</tg-emoji> Мануал</b>:
-┗ <a href="https://telegra.ph/Birzha-11-11-4"><b>Биржа</b></a> ← Читать
-
-• <b>WORK-Панель открывается в формате WEB и MiniApp</b>`;
-
-const BOOKMAKER_INFO = `<b><tg-emoji emoji-id="5257969839313526622">🏠</tg-emoji>Сервис: Букмекер
-
-<tg-emoji emoji-id="5879585266426973039">🌐</tg-emoji>Сайт
-┗ https://limebet.top/
-
-<tg-emoji emoji-id="5258513401784573443">👾</tg-emoji>Тех.Поддержка
-┗ [9-21] @Aether_AXE
-
-<tg-emoji emoji-id="5258328383183396223">📚</tg-emoji> Мануал:
-┗ <a href="https://telegra.ph/Bukmeker-11-09">Букмекер</a> ← Читать
-
-• WORK-Панель открывается в формате WEB и MiniApp</b>`;
+const WORK_INFO = messageTemplates.exchange;
+const BOOKMAKER_INFO = messageTemplates.bookmaker;
 
 const FEEDBACK_INFO = `• <b>Feedback</b>
 
@@ -497,17 +459,7 @@ function findWorkerForProfit(identifier, callback) {
 
 // Функция форматирования профиля
 function formatProfile(user, topPosition) {
-  const status = utils.getStatusByTotal(user.total_earned || 0);
-  return `<tg-emoji emoji-id="5920344347152224466">👤</tg-emoji><b>Воркер:</b> @${user.username || 'unknown'}
-<tg-emoji emoji-id="5936017305585586269">🪪</tg-emoji><b>Name:</b> ${user.name}
-┗ <b>Статус:</b> ${status}
-
-<tg-emoji emoji-id="5258204546391351475">💼</tg-emoji><b>Кошелек</b>
-┗ <b>На вывод:</b> <i>${user.balance.toLocaleString()}₽</i>
-
-<b><tg-emoji emoji-id="5877485980901971030">🏦</tg-emoji>Касса воркера:</b> <i>${user.total_earned.toLocaleString()}₽</i>
-┣ <b>Кол-во профитов:</b> ${user.profit_count}
-┗ <b>Место в топе:</b> ${topPosition}`;
+  return messageTemplates.profile(user, topPosition, profileBanner.getLevel(user.total_earned || 0).current.name);
 }
 
 async function sendProfileMessage(chatId, user, topPosition, options = {}) {
@@ -515,7 +467,7 @@ async function sendProfileMessage(chatId, user, topPosition, options = {}) {
     const profileMedia = await perf.wrap('buildProfileMedia', profileBanner.buildProfileMedia.bind(profileBanner))(bot, user, topPosition);
 
     const sendOptions = {
-      caption: profileMedia.caption,
+      caption: formatProfile(user, topPosition),
       parse_mode: 'HTML'
     };
 
@@ -547,7 +499,7 @@ async function sendProfileMessage(chatId, user, topPosition, options = {}) {
       sendOptions.reply_markup = keyboards.profile();
     }
 
-    const message = await bot.sendMessage(chatId, profileBanner.buildProfileCaption(user, topPosition), sendOptions);
+    const message = await bot.sendMessage(chatId, formatProfile(user, topPosition), sendOptions);
 
     return message;
   }
@@ -561,7 +513,7 @@ async function updateProfileMessage(chatId, messageId, user, topPosition, option
     profileMedia = await perf.wrap('buildProfileMedia', profileBanner.buildProfileMedia.bind(profileBanner))(bot, user, topPosition);
   } catch (error) {
     console.error('Profile banner render error:', error);
-    return bot.editMessageText(profileBanner.buildProfileCaption(user, topPosition), {
+    return bot.editMessageText(formatProfile(user, topPosition), {
       chat_id: chatId,
       message_id: messageId,
       parse_mode: 'HTML',
@@ -578,7 +530,7 @@ async function updateProfileMessage(chatId, messageId, user, topPosition, option
     await bot.editMessageMedia({
       type: 'photo',
       media: 'attach://' + tmpPath,
-      caption: profileMedia.caption,
+      caption: formatProfile(user, topPosition),
       parse_mode: 'HTML'
     }, {
       chat_id: chatId,
@@ -588,7 +540,7 @@ async function updateProfileMessage(chatId, messageId, user, topPosition, option
   } catch (mediaErr) {
     // Сообщение может быть текстовым (фолбэк без картинки) — правим текст.
     try {
-      await bot.editMessageText(profileMedia.caption, {
+      await bot.editMessageText(formatProfile(user, topPosition), {
         chat_id: chatId,
         message_id: messageId,
         parse_mode: 'HTML',
@@ -1073,20 +1025,7 @@ async function handleProtectedCallback(query, data, chatId, userId) {
       const studentsCount = err ? 0 : result.count;
       const monthsOnPosition = calcMonthsOnPosition(mentor.hiredAt);
 
-      const mentorText = `<tg-emoji emoji-id="5992157823838984339">👨‍🏫</tg-emoji><b>Куратор:</b> <b>@${mentor.username}</b>
-
-┏ <tg-emoji emoji-id="5956561916573782596">🏠</tg-emoji><b>Сервисы</b> - ${mentor.service}
-┣<tg-emoji emoji-id="5875291072225087249">⏰</tg-emoji><b>На должности</b> - ${monthsLabel(monthsOnPosition)}
-┣<tg-emoji emoji-id="5942877472163892475">🤵‍♂️</tg-emoji><b>Обучается</b> - ${studentsCount} чел
-┣<tg-emoji emoji-id="5879813604068298387">⚖️</tg-emoji><b>Процент с профита</b> - ${mentor.percent}%
-┣<tg-emoji emoji-id="5776213190387961618">📚</tg-emoji><b>Время обучения</b> - ${mentor.trainingProfits} профитов
-┗<tg-emoji emoji-id="5877396173135811032">⏳</tg-emoji><b>Рабочее время</b> - ${mentor.workingHours} Мск
-
-<tg-emoji emoji-id="5276240711795107620">⚠️</tg-emoji><b>Описание:</b>
-<i>${mentor.description}</i>
-
-<tg-emoji emoji-id="5278611606756942667">❤️</tg-emoji><b>Что ты получаешь?:</b>
-${mentor.benefits}`;
+      const mentorText = messageTemplates.mentorCard(mentor, studentsCount, monthsLabel(monthsOnPosition));
 
       const mentorKeyboard = {
         inline_keyboard: [
