@@ -50,7 +50,7 @@ ${emoji('5231086883093654240', '🔹')} <a href="https://telegra.ph/Birzha-11-11
 
 ${emoji('5233469215553400739', '⚠️')}<b>WORK-Панель открывается в формате WEB и MiniApp</b>`;
 
-function profile(user, topPosition, status) {
+function profile(user, topPosition, status, { includeWallet = true } = {}) {
   const methods = { cryptobot: 'CryptoBot', xrocket: 'XRocet', trc20: 'TRC20', bep20: 'BEP20' };
   const method = methods[user.payout_method] || 'CryptoBot';
   return `<b>${emoji('5233285047355745418', '👤')}Воркер:</b> @${escapeHtml(user.username || 'unknown')}
@@ -60,11 +60,11 @@ ${emoji('5231086883093654240', '🔹')} <b>Статус:</b> ${escapeHtml(status
 <b>${emoji('5231181660136975550', '🏆')} Место в топе: ${Number(topPosition || 0)}</b>
 
 ${emoji('5230998471191869430', '🏦')} <b>Касса воркера:</b> <i>${rub(user.total_earned)}</i>
-${emoji('5231086883093654240', '🔹')} <b>Кол-во профитов:</b> ${Number(user.profit_count || 0)}
+${emoji('5231086883093654240', '🔹')} <b>Кол-во профитов:</b> ${Number(user.profit_count || 0)}${includeWallet ? `
 
 <b>${emoji('5231233715140605063', '💼')} Кошелек</b>
 ${emoji('5231154034907328477', '🔹')} <b>${method}</b>
-${emoji('5231086883093654240', '🔹')} <b>К выплате: ${rub(user.balance)}</b>`;
+${emoji('5231086883093654240', '🔹')} <b>К выплате: ${rub(user.balance)}</b>` : ''}`;
 }
 
 function mentorCard(mentor, studentsCount, months) {

@@ -458,8 +458,8 @@ function findWorkerForProfit(identifier, callback) {
 }
 
 // Функция форматирования профиля
-function formatProfile(user, topPosition) {
-  return messageTemplates.profile(user, topPosition, profileBanner.getLevel(user.total_earned || 0).current.name);
+function formatProfile(user, topPosition, options = {}) {
+  return messageTemplates.profile(user, topPosition, profileBanner.getLevel(user.total_earned || 0).current.name, options);
 }
 
 async function sendProfileMessage(chatId, user, topPosition, options = {}) {
@@ -467,7 +467,7 @@ async function sendProfileMessage(chatId, user, topPosition, options = {}) {
     const profileMedia = await perf.wrap('buildProfileMedia', profileBanner.buildProfileMedia.bind(profileBanner))(bot, user, topPosition);
 
     const sendOptions = {
-      caption: formatProfile(user, topPosition),
+      caption: formatProfile(user, topPosition, options),
       parse_mode: 'HTML'
     };
 
@@ -499,7 +499,7 @@ async function sendProfileMessage(chatId, user, topPosition, options = {}) {
       sendOptions.reply_markup = keyboards.profile();
     }
 
-    const message = await bot.sendMessage(chatId, formatProfile(user, topPosition), sendOptions);
+    const message = await bot.sendMessage(chatId, formatProfile(user, topPosition, options), sendOptions);
 
     return message;
   }
@@ -3805,10 +3805,10 @@ bot.onText(/\/me/, async (msg) => {
 
       // Баг 4 исправлен: в чате отправляем без кнопок, в личке - с кнопками
       if (isPrivateChat) {
-        await sendProfileMessage(chatId, user, position);
+        await sendProfileMessage(chatId, user, position, { includeWallet: false });
       } else {
         // В чате отправляем профиль без кнопок (передаем null)
-        await sendProfileMessage(chatId, user, position, { reply_markup: null });
+        await sendProfileMessage(chatId, user, position, { reply_markup: null, includeWallet: false });
       }
     });
   });
