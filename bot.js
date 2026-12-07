@@ -4038,22 +4038,22 @@ bot.onText(/^\/ref(?:@[\w_]+)?(?:\s+(.*))?$/, async (msg, match) => {
 bot.onText(/\/staff/, async (msg) => {
   const chatId = msg.chat.id;
   if (!(await requireFullAccess(msg.from.id, chatId, msg.from, msg.chat.type))) return;
-  const staffText = `<tg-emoji emoji-id="5357069174512303778">🦺</tg-emoji><b>Лица администрации</b>
+  const staffText = `<tg-emoji emoji-id="5233673909399757177">🦺</tg-emoji><b>Лица администрации</b>
 
-┏ <tg-emoji emoji-id="5992157823838984339">👨‍🏫</tg-emoji><b>Кураторы</b>
+┏ <tg-emoji emoji-id="5231053189075216988">👨‍🏫</tg-emoji><b>Кураторы</b>
 ┗  @arachnophobia_AXE
 
-┏<tg-emoji emoji-id="5960714428394507968">👁</tg-emoji><b>Модераторы</b>
+┏<tg-emoji emoji-id="5231127212836568406">👁</tg-emoji><b>Модераторы</b>
 ┣ @Henry_AXE
 ┗ @Aether_AXE
 
-┏<tg-emoji emoji-id="5987880246865565644">💰</tg-emoji><b>Фин.Отдел (карта)</b>
+┏<tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (карта)</b>
 ┗ @Fin_AXE
 
-┏<tg-emoji emoji-id="5967280668885913944">🗣</tg-emoji><b>Feedback</b>
+┏<tg-emoji emoji-id="5231432847004316363">🗣</tg-emoji><b>Feedback</b>
 ┗ @AXE_TEAM_Official
 
-<tg-emoji emoji-id="5276240711795107620">⚠️</tg-emoji><b>Администрация AXE TEAM никогда не пишет первой</b>`;
+<tg-emoji emoji-id="5233469215553400739">⚠️</tg-emoji><b>Администрация AXE TEAM никогда не пишет первой</b>`;
 
   bot.sendMessage(chatId, staffText, { parse_mode: 'HTML', disable_web_page_preview: true }).catch(err => {
     console.error('Error sending staff message:', err);
@@ -4171,7 +4171,7 @@ const TOP_RANK_EMOJI = [
   { id: '5994495149336434048', fallback: '🥉' }
 ];
 
-const CASH_EMOJI = { id: '5967390100357648692', fallback: '🏦' };
+const CASH_EMOJI = { id: '5445089504132115673', fallback: '🏦' };
 
 const rankEmojiTag = (index) => {
   const e = TOP_RANK_EMOJI[index] || TOP_RANK_EMOJI[9];
@@ -4222,7 +4222,7 @@ const TOP_KEYBOARDS = {
 const buildTopContent = (period) => new Promise((resolve) => {
   const now = new Date();
   let dateClause = '';
-  let title = '🏆<b>Топ 10</b>\n\n';
+  let title = '<tg-emoji emoji-id="5231181660136975550">🏆</tg-emoji><b>Топ 10</b>\n\n';
   let emptyText = '📊 Топ пуст';
   let cashLabel = 'Касса проекта';
   const params = [];
@@ -4233,7 +4233,7 @@ const buildTopContent = (period) => new Promise((resolve) => {
     dateClause = 'p.created_at >= ? AND p.created_at < ? AND ';
     params.push(dayStart.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
     params.push(dayEnd.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
-    title = '🌶<b>Топ 10 за сутки.</b>\n\n';
+    title = '<tg-emoji emoji-id="5231181660136975550">🏆</tg-emoji><b>Топ 10 за день</b>\n\n';
     emptyText = '📊 Топ дня пуст';
     cashLabel = 'Касса за день';
   } else if (period === 'month') {
@@ -4242,7 +4242,7 @@ const buildTopContent = (period) => new Promise((resolve) => {
     dateClause = 'p.created_at >= ? AND p.created_at < ? AND ';
     params.push(monthStart.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
     params.push(monthEnd.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
-    title = '📆<b>Топ 10 за месяц</b>\n\n';
+    title = '<tg-emoji emoji-id="5231181660136975550">🏆</tg-emoji><b>Топ 10 за месяц</b>\n\n';
     emptyText = '📊 Топ месяца пуст';
     cashLabel = 'Касса за месяц';
   }
@@ -4348,7 +4348,7 @@ bot.onText(/\/materials/, async (msg) => {
     ]
   };
 
-  bot.sendMessage(chatId, '<b>📂 Обучающие материалы:</b>', {
+  bot.sendMessage(chatId, '<tg-emoji emoji-id="5451737714074364923">📂</tg-emoji><b> Обучающие материалы:</b>', {
     parse_mode: 'HTML',
     reply_markup: materialsKeyboard
   }).catch(err => {
