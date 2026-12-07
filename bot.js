@@ -951,7 +951,10 @@ function transferProfileData(sourceUserId, targetUserId, chatId) {
       profit_count = ?,
       profile_hidden = ?,
       curator = ?,
-      percent = ?
+      percent = ?,
+      payout_method = ?,
+      trc20_address = ?,
+      bep20_address = ?
       WHERE user_id = ?`,
       [
         sourceUser.name,
@@ -964,6 +967,9 @@ function transferProfileData(sourceUserId, targetUserId, chatId) {
         sourceUser.profile_hidden,
         sourceUser.curator,
         sourceUser.percent,
+        sourceUser.payout_method || 'cryptobot',
+        sourceUser.trc20_address,
+        sourceUser.bep20_address,
         targetUserId
       ],
       (err) => {
