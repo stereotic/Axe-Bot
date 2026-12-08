@@ -4,10 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function fixture() {
+function fixture({ hasProfit = false } = {}) {
   const calls = [];
   const db = {
-    get(sql, params, callback) { callback(null, { user_id: params[0] }); },
+    get(sql, params, callback) {
+      callback(null, sql.includes('FROM profits') && !hasProfit ? undefined : { user_id: params[0] });
+    },
     run(sql, params, callback) { calls.push({ sql, params }); callback(null); }
   };
   const context = {
@@ -53,4 +55,12 @@ test('a temporary membership lookup error is distinct from a denied member', asy
   const { utils } = fixture();
   const bot = { getChatMember() { return Promise.reject(new Error('TLS unavailable')); } };
   assert.equal(await utils.ensureMemberAccess(bot, 42, { username: 'worker' }, 42, 'private'), null);
+});
+
+test('a user with a recorded profit regains access in private chat', async () => {
+  const { utils, calls } = fixture({ hasProfit: true });
+  const bot = { getChatMember() { throw new Error('profit should establish access'); } };
+  assert.equal(await utils.ensureMemberAccess(bot, 42, { username: 'worker' }, 42, 'private'), true);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].sql, /application_approved = 1/);
 });

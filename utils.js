@@ -262,38 +262,59 @@ function isSubscribedChatMember(member) {
 // и чиним запись (создаём/ставим application_approved = 1). Возвращает true при допуске.
 function ensureMemberAccess(bot, userId, contact, sourceChatId, sourceChatType) {
   return new Promise((resolve) => {
-    const messageFromGroup = sourceChatType === 'group' || sourceChatType === 'supergroup';
-    const membership = messageFromGroup || String(sourceChatId) === MEMBER_CHAT_ID
-      ? Promise.resolve({ status: 'member' })
-      : bot.getChatMember(MEMBER_CHAT_ID, userId);
-    membership
-      .then((member) => {
-        if (!isSubscribedChatMember(member)) return resolve(false);
-        const username = (contact && contact.username) || '';
-        db.get('SELECT user_id FROM users WHERE user_id = ?', [userId], (err, existing) => {
-          if (err) {
-            console.error('ensureMemberAccess DB read error:', err.message);
-            return resolve(null);
-          }
-          if (existing) {
-            db.run(
-              'UPDATE users SET application_approved = 1, username = COALESCE(NULLIF(?, ""), username) WHERE user_id = ?',
-              [username, userId],
-              (writeErr) => resolve(writeErr ? null : true)
-            );
-          } else {
-            db.run(
-              'INSERT OR IGNORE INTO users (user_id, username, name, status, application_approved, welcome_keyboard_sent, profile_hidden) VALUES (?, ?, ?, ?, 1, 1, 1)',
-              [userId, username, username || '#', 'NEW'],
-              (writeErr) => resolve(writeErr ? null : true)
-            );
-          }
+    db.get(
+      `SELECT user_id FROM users WHERE user_id = ? AND
+       (COALESCE(profit_count, 0) > 0 OR COALESCE(total_earned, 0) > 0 OR
+        EXISTS (SELECT 1 FROM profits WHERE profits.user_id = users.user_id))`,
+      [userId],
+      (profitErr, profitableUser) => {
+        if (profitErr) {
+          console.error('ensureMemberAccess profit check error:', profitErr.message);
+          return resolve(null);
+        }
+        if (profitableUser) {
+          db.run('UPDATE users SET application_approved = 1 WHERE user_id = ?', [userId],
+            (writeErr) => resolve(writeErr ? null : true));
+          return;
+        }
+        checkChatMembership();
+      }
+    );
+
+    function checkChatMembership() {
+      const messageFromGroup = sourceChatType === 'group' || sourceChatType === 'supergroup';
+      const membership = messageFromGroup || String(sourceChatId) === MEMBER_CHAT_ID
+        ? Promise.resolve({ status: 'member' })
+        : bot.getChatMember(MEMBER_CHAT_ID, userId);
+      membership
+        .then((member) => {
+          if (!isSubscribedChatMember(member)) return resolve(false);
+          const username = (contact && contact.username) || '';
+          db.get('SELECT user_id FROM users WHERE user_id = ?', [userId], (err, existing) => {
+            if (err) {
+              console.error('ensureMemberAccess DB read error:', err.message);
+              return resolve(null);
+            }
+            if (existing) {
+              db.run(
+                'UPDATE users SET application_approved = 1, username = COALESCE(NULLIF(?, ""), username) WHERE user_id = ?',
+                [username, userId],
+                (writeErr) => resolve(writeErr ? null : true)
+              );
+            } else {
+              db.run(
+                'INSERT OR IGNORE INTO users (user_id, username, name, status, application_approved, welcome_keyboard_sent, profile_hidden) VALUES (?, ?, ?, ?, 1, 1, 1)',
+                [userId, username, username || '#', 'NEW'],
+                (writeErr) => resolve(writeErr ? null : true)
+              );
+            }
+          });
+        })
+        .catch((error) => {
+          console.error('ensureMemberAccess getChatMember error:', error.message);
+          resolve(null);
         });
-      })
-      .catch((error) => {
-        console.error('ensureMemberAccess getChatMember error:', error.message);
-        resolve(null);
-      });
+    }
   });
 }
 
