@@ -96,7 +96,7 @@ const REQUIRED_CHANNEL_ID = '-1005861990145'; // AXE | NEWS (https://t.me/+hycJ-
 const telegramProxy = process.env.TELEGRAM_PROXY?.trim();
 const botOptions = {
   polling: {
-    interval: 100,
+    interval: 2000,
     autoStart: true,
     params: {
       timeout: 30
@@ -2345,7 +2345,7 @@ function deliverCommunityDecision(applicantId, approved) {
     saveCommunityNotification(applicantId, approved ? 'approved' : 'rejected', true);
     return true;
   }).catch((err) => {
-    const error = String(err?.message || err).slice(0, 500);
+    const error = notificationFailure(err);
     console.error('Error sending community decision:', error);
     saveCommunityNotification(applicantId, approved ? 'approved' : 'rejected', false, error);
     return false;
@@ -2353,7 +2353,7 @@ function deliverCommunityDecision(applicantId, approved) {
 }
 
 function retryCommunityNotifications() {
-  db.all('SELECT user_id, decision FROM community_join_notifications WHERE community_key = ? AND delivered_at IS NULL', [GROOMING_COMMUNITY.key], (err, rows) => {
+  db.all("SELECT user_id, decision FROM community_join_notifications WHERE community_key = ? AND delivered_at IS NULL AND COALESCE(last_error, '') NOT LIKE 'PERMANENT:%'", [GROOMING_COMMUNITY.key], (err, rows) => {
     if (err) return console.error('Error loading pending community notifications:', err);
     rows.forEach(row => deliverCommunityDecision(row.user_id, row.decision === 'approved'));
   });
@@ -2372,6 +2372,13 @@ const MAIN_APPLICATION_RULES_TEXT = `<b>Поздравляем! 🥂</b>
 <b>4. Разжигание полит-новостей ЗАПРЕЩЕНО. Любые политические темы должны обсуждаться с нейтральной точкой зрения.</b>
 
 <b>5. ЗАПРЕЩЕНО попрошайничество в любом виде.</b>`;
+
+function notificationFailure(err) {
+  const message = String(err?.message || err).slice(0, 450);
+  return /(?:400 Bad Request: chat not found|403 Forbidden: bot was blocked by the user|403 Forbidden: user is deactivated)/i.test(message)
+    ? `PERMANENT: ${message}`
+    : message;
+}
 
 function recordMainApplicationNotification(applicationId, userId, delivered, error = null) {
   db.run(
@@ -2393,7 +2400,7 @@ function deliverMainApplicationApproval(applicationId, userId) {
     recordMainApplicationNotification(applicationId, userId, true);
     return true;
   }).catch((err) => {
-    const error = String(err?.message || err).slice(0, 500);
+    const error = notificationFailure(err);
     console.error('Error sending main application approval:', error);
     recordMainApplicationNotification(applicationId, userId, false, error);
     return false;
@@ -2460,7 +2467,7 @@ function autoApproveMainApplications() {
 function retryMainApplicationNotifications() {
   db.all(
     `SELECT application_id, user_id FROM application_approval_notifications
-     WHERE delivered_at IS NULL`,
+     WHERE delivered_at IS NULL AND COALESCE(last_error, '') NOT LIKE 'PERMANENT:%'`,
     (err, rows) => {
       if (err) return console.error('Error loading pending main application notifications:', err);
       rows.forEach(row => deliverMainApplicationApproval(row.application_id, row.user_id));
