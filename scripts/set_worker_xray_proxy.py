@@ -14,6 +14,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 
 
 CONFIG = Path('/usr/local/etc/xray/config.json')
@@ -92,7 +93,15 @@ def command(*args, timeout=20):
 
 
 def verify_local_route():
-    probe_socks('127.0.0.1', 10808, '', '', TELEGRAM_DC)
+    deadline = time.monotonic() + 10
+    while True:
+        try:
+            probe_socks('127.0.0.1', 10808, '', '', TELEGRAM_DC)
+            return
+        except ConnectionRefusedError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
 
 
 def main():
@@ -129,6 +138,7 @@ def main():
     matches[0].pop('streamSettings', None)
 
     backup = CONFIG.with_name(f'{CONFIG.name}.backup-{datetime.now(timezone.utc):%Y%m%d%H%M%S}')
+    original_stat = CONFIG.stat()
     shutil.copy2(CONFIG, backup)
     backup.chmod(0o600)
     fd, temporary_name = tempfile.mkstemp(prefix='config.', suffix='.json', dir=CONFIG.parent)
@@ -137,7 +147,8 @@ def main():
         with os.fdopen(fd, 'w', encoding='utf-8') as output:
             json.dump(updated, output, ensure_ascii=False, indent=2)
             output.write('\n')
-        temporary.chmod(CONFIG.stat().st_mode & 0o777)
+        os.chown(temporary, original_stat.st_uid, original_stat.st_gid)
+        temporary.chmod(original_stat.st_mode & 0o777)
         command(XRAY, 'run', '-test', '-config', str(temporary))
         os.replace(temporary, CONFIG)
         try:
@@ -149,6 +160,8 @@ def main():
             command('systemctl', 'restart', 'telegram-account-worker')
         except (RuntimeError, subprocess.TimeoutExpired, OSError) as error:
             shutil.copy2(backup, CONFIG)
+            os.chown(CONFIG, original_stat.st_uid, original_stat.st_gid)
+            CONFIG.chmod(original_stat.st_mode & 0o777)
             command('systemctl', 'restart', 'xray')
             raise RuntimeError(f'{stage} failed ({type(error).__name__}: {error}); previous Xray config restored')
     finally:
