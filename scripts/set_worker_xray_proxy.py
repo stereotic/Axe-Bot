@@ -92,8 +92,6 @@ def command(*args, timeout=20):
 
 
 def verify_local_route():
-    command('curl', '--silent', '--show-error', '--socks5-hostname', '127.0.0.1:10808',
-            '--head', '--max-time', '12', f'https://{TARGET}', timeout=16)
     probe_socks('127.0.0.1', 10808, '', '', TELEGRAM_DC)
 
 
@@ -143,13 +141,16 @@ def main():
         command(XRAY, 'run', '-test', '-config', str(temporary))
         os.replace(temporary, CONFIG)
         try:
+            stage = 'restart Xray'
             command('systemctl', 'restart', 'xray')
+            stage = 'Telegram DC via Xray'
             verify_local_route()
+            stage = 'restart telegram-account-worker'
             command('systemctl', 'restart', 'telegram-account-worker')
-        except (RuntimeError, subprocess.TimeoutExpired):
+        except (RuntimeError, subprocess.TimeoutExpired, OSError) as error:
             shutil.copy2(backup, CONFIG)
             command('systemctl', 'restart', 'xray')
-            raise RuntimeError('Verification failed; previous Xray config restored')
+            raise RuntimeError(f'{stage} failed ({type(error).__name__}: {error}); previous Xray config restored')
     finally:
         temporary.unlink(missing_ok=True)
 
