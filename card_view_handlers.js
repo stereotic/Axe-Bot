@@ -15,7 +15,7 @@ function cardCaption(rate) {
 const CARD_BUTTON = {
   text: 'Взять реквизиты',
   icon_custom_emoji_id: '5454073540628226605',
-  url: 'https://t.me/Fin_AXE'
+  url: 'https://t.me/Fin_AXE_Usdt'
 };
 
 // Временное хранилище для текущего индекса карты у каждого пользователя
