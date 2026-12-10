@@ -736,9 +736,15 @@ async function sendInfoPanel(chatId, userId, options = {}) {
   };
 
   if (fs.existsSync(imagePath)) {
-    return sendMenuPhoto(chatId, imagePath, { caption: banner, ...sendOpts });
+    const sent = await sendMenuPhoto(chatId, imagePath, { caption: banner, ...sendOpts });
+    const customEmojiCount = (sent.caption_entities || []).filter((entity) => entity.type === 'custom_emoji').length;
+    console.log(`[info] Telegram returned ${customEmojiCount} custom emoji entities in photo caption`);
+    return sent;
   }
-  return bot.sendMessage(chatId, banner, sendOpts);
+  const sent = await bot.sendMessage(chatId, banner, sendOpts);
+  const customEmojiCount = (sent.entities || []).filter((entity) => entity.type === 'custom_emoji').length;
+  console.log(`[info] Telegram returned ${customEmojiCount} custom emoji entities in text`);
+  return sent;
 }
 
 // Reply-клавиатура «Меню» / «Информация» (отдельное сообщение, не удалять).
