@@ -4061,7 +4061,7 @@ bot.onText(/\/staff/, async (msg) => {
   const staffText = `<tg-emoji emoji-id="5233673909399757177">🦺</tg-emoji><b>Лица администрации</b>
 
 ┏ <tg-emoji emoji-id="5231053189075216988">👨‍🏫</tg-emoji><b>Кураторы</b>
-┗  @phobiatype
+┗  @arach_axe
 
 ┏<tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (карта)</b>
 ┗ @Fin_AXE_Usdt
