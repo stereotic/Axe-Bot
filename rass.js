@@ -281,7 +281,14 @@ function sendBroadcastContent(bot, chatId, row, useHtml = true) {
 async function sendBroadcastContentReliable(bot, chatId, row) {
   // Telegram copies the original entities and custom emoji without rebuilding HTML.
   if (row.source_chat_id && row.source_message_id) {
-    return bot.copyMessage(chatId, row.source_chat_id, row.source_message_id);
+    try {
+      return await bot.copyMessage(chatId, row.source_chat_id, row.source_message_id);
+    } catch (error) {
+      // After a bot migration, the new bot cannot access messages sent to the
+      // previous bot. Saved text can still be sent from the database.
+      if (row.content_type !== 'text' || !row.text) throw error;
+      console.warn(`[rass] ${row.time} copy failed; sending saved text: ${error.message}`);
+    }
   }
   const repairedRow = row.text
     ? { ...row, text: repairTelegramHtml(row.text) }
