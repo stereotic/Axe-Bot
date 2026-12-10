@@ -4061,17 +4061,13 @@ bot.onText(/\/staff/, async (msg) => {
   const staffText = `<tg-emoji emoji-id="5233673909399757177">🦺</tg-emoji><b>Лица администрации</b>
 
 ┏ <tg-emoji emoji-id="5231053189075216988">👨‍🏫</tg-emoji><b>Кураторы</b>
-┗  @arachnophobia_AXE
-
-┏<tg-emoji emoji-id="5231127212836568406">👁</tg-emoji><b>Модераторы</b>
-┣ @Henry_AXE
-┗ @Aether_AXE
+┗  @phobiatype
 
 ┏<tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (карта)</b>
-┗ @Fin_AXE
+┗ @Fin_AXE_Usdt
 
 ┏<tg-emoji emoji-id="5231432847004316363">🗣</tg-emoji><b>Feedback</b>
-┗ @AXE_TEAM_Official
+┗ @
 
 <tg-emoji emoji-id="5233469215553400739">⚠️</tg-emoji><b>Администрация AXE TEAM никогда не пишет первой</b>`;
 
