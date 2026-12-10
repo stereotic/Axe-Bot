@@ -120,7 +120,7 @@ function pickNextInterval(user) {
 // Публичный текст «Касса/Чат» — тот же формат, что в bot.js buildPublicText.
 // Набор премиум-эмодзи зависит от суммы: до 50к один, свыше — другой.
 function buildPublicText(profit) {
-  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'AXE_xBOT'}?start=profile_${profit.userId}`;
+  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'Dezik_xBOT'}?start=profile_${profit.userId}`;
   const worker = plainName(profit.username || profit.name);
   const em = utils.profitEmojiSet(profit.amount);
   const e = utils.tgEmoji;

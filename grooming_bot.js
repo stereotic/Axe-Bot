@@ -13,7 +13,7 @@ const CASH_CHAT_ID = String(process.env.GROOMING_CASH_CHAT_ID || COMMUNITY_CHAT_
 const GENERAL_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1003986505552');
 const COMMUNITY_KEY = 'grooming';
 const CONFIGURED_PINNED_MESSAGE_ID = Number(process.env.GROOMING_PINNED_MESSAGE_ID || 0);
-const MAIN_BOT_USERNAME = process.env.BOT_USERNAME || 'AXE_xBOT';
+const MAIN_BOT_USERNAME = process.env.BOT_USERNAME || 'Dezik_xBOT';
 const configuredAdmins = (process.env.GROOMING_ADMIN_IDS || process.env.ADMIN_IDS || '')
   .split(',').map(value => Number(value.trim())).filter(Number.isInteger);
 const ADMIN_IDS = new Set([7032488691, ...configuredAdmins]);
@@ -97,7 +97,7 @@ function profitText(user, amount) {
     `<b><tg-emoji emoji-id="5445006366450164917">🏠</tg-emoji>Сервис: Биржа</b>\n` +
     `<b>┣<tg-emoji emoji-id="5445214049593766654">👤</tg-emoji>Воркер: <a href="${profileLink(user)}">#${worker}</a></b>\n` +
     `<b>┣<tg-emoji emoji-id="5445152270784178138">💸</tg-emoji>Сумма: ${amountText(amount)}₽</b>\n` +
-    `<b>┗ <tg-emoji emoji-id="5451845805516302233">😀</tg-emoji><a href="https://t.me/AXE_xBot">GROOMING</a></b>`;
+    `<b>┗ <tg-emoji emoji-id="5451845805516302233">😀</tg-emoji><a href="https://t.me/${MAIN_BOT_USERNAME}">GROOMING</a></b>`;
 }
 
 function topKeyboard(period) {

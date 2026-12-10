@@ -132,7 +132,8 @@ bot.answerCallbackQuery = (...args) => answerCallbackQuery(...args).catch(error 
 // последующие — пересылают по file_id без повторной загрузки на сервер Telegram.
 // Сухранём на диск: file_id глобальны для бота, а правка меню на месте (editMessageMedia)
 // требует file_id — значит кэш должен переживать рестарт.
-const PHOTO_CACHE_FILE = path.join(__dirname, '.photo_file_id_cache_v2.json');
+const botId = String(token || '').split(':', 1)[0].replace(/[^0-9]/g, '');
+const PHOTO_CACHE_FILE = path.join(__dirname, `.photo_file_id_cache_v2_${botId}.json`);
 
 function loadPhotoCache() {
   try {
@@ -2002,7 +2003,7 @@ bot.onText(/\/start/, (msg) => {
 // Публичный текст «Касса/Чат»: Букмекер — как раньше, остальные направления — общий формат.
 // Набор премиум-эмодзи зависит от суммы: до 50к один, свыше — другой.
 function buildPublicText(profit) {
-  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'AXE_xBOT'}?start=profile_${profit.userId}`;
+  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'Dezik_xBOT'}?start=profile_${profit.userId}`;
   const em = utils.profitEmojiSet(profit.amount);
   const e = utils.tgEmoji;
 
@@ -3830,7 +3831,7 @@ const REF_GENERAL_CHAT_ID = GENERAL_CHAT_ID; // Общий чат
 bot.onText(/a^/, (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-  const botUsername = process.env.BOT_USERNAME || 'AXE_xBOT';
+  const botUsername = process.env.BOT_USERNAME || 'Dezik_xBOT';
   const refLink = `https://t.me/${botUsername}?start=ref_${userId}`;
 
   const sendRefPanel = (stats) => {
@@ -3959,7 +3960,7 @@ async function sendReferralPanel(chatId, userId) {
     getReferralChatCount(userId)
   ]);
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
-  const botUsername = process.env.BOT_USERNAME || 'AXE_xBOT';
+  const botUsername = process.env.BOT_USERNAME || 'Dezik_xBOT';
   const refLink = `https://t.me/${botUsername}?start=ref_${userId}`;
   const text = `<tg-emoji emoji-id="5451790705380859191">📊</tg-emoji><b>Статистика</b>
 
@@ -4194,7 +4195,7 @@ const rankEmojiTag = (index) => {
 const formatTopLine = (user, value, index) => {
   const displayName = (user.name || user.username || '').replace(/^#/, '');
   const nameB64 = Buffer.from(displayName).toString('base64url');
-  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'AXE_xBOT'}?start=profile_${user.user_id}_n_${nameB64}`;
+  const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'Dezik_xBOT'}?start=profile_${user.user_id}_n_${nameB64}`;
   return `<b>${rankEmojiTag(index)}<a href="${profileLink}">${escapeHtml(displayName)}</a> - ${value.toLocaleString('de-DE')}₽</b>\n`;
 };
 

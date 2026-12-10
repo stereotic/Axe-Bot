@@ -463,7 +463,7 @@ function sendAutomaticProfit(bot, check, adminIds, GENERAL_CHAT_ID, ACCOUNTING_C
 
         // Отправляем в общую кассу и чат
         const workerName = user.name && (user.name.startsWith('@') || user.name.startsWith('#')) ? '#' + user.name.replace(/^[@#]/, '') : '#' + (user.name || user.username);
-        const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'AXE_xBOT'}?start=profile_${user.user_id}`;
+        const profileLink = `https://t.me/${process.env.BOT_USERNAME || 'Dezik_xBOT'}?start=profile_${user.user_id}`;
         const em = utils.profitEmojiSet(amount);
         const e = utils.tgEmoji;
         let publicText = `<b>${e(em.header, '🌸')}УСПЕШНЫЙ ПРОФИТ${e(em.header, '🌸')}

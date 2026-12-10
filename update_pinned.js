@@ -157,7 +157,7 @@ async function createPinnedMessageText() {
   const { dailyTotal, topWorker } = await getDailyStats();
 
   const usdRate = await getUsdRate();
-  const botUsername = (process.env.BOT_USERNAME || 'AXE_xBOT').replace(/^@/, '');
+  const botUsername = (process.env.BOT_USERNAME || 'Dezik_xBOT').replace(/^@/, '');
   const topWorkerName = topWorker && Number(topWorker.total_earned) > 0
     ? (topWorker.name && topWorker.name !== '#' ? topWorker.name : `#${topWorker.username || topWorker.user_id}`)
     : '';
@@ -229,8 +229,8 @@ async function createPinnedMessage(bot, chatId, messageText) {
     disable_web_page_preview: true
   });
 
-  await bot.pinChatMessage(chatId, sentMessage.message_id, { disable_notification: true });
   await savePinnedMessageId(sentMessage.message_id, chatId);
+  await bot.pinChatMessage(chatId, sentMessage.message_id, { disable_notification: true });
   console.log('✅ Закрепленное сообщение создано, ID:', sentMessage.message_id);
 }
 
@@ -260,7 +260,10 @@ async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
           return;
         }
 
-        const isMissing = error.message.includes('message to edit not found') || error.message.includes('message not found');
+        const isMissing = error.message.includes('message to edit not found') ||
+          error.message.includes('message not found') ||
+          error.message.includes("message can't be edited") ||
+          error.message.includes('message author required');
         if (!isMissing) {
           console.error('❌ Ошибка редактирования закрепа:', error.message);
           return;

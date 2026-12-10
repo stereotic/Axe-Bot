@@ -35,7 +35,7 @@ function getCardViewOptions(userId, chatType = 'private') {
 }
 
 function getBotUsername() {
-  return process.env.BOT_USERNAME || 'AXE_xBOT';
+  return process.env.BOT_USERNAME || 'Dezik_xBOT';
 }
 
 function createRequestButton(chatType) {
