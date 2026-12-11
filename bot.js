@@ -3210,56 +3210,36 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
   // Обработка проверки подписки
   if (data === 'check_subscription') {
     const subscriptionMessageId = query.message.message_id;
+    try {
+      const [chatMember, channelMember] = await Promise.all([
+        retryTelegramTls(() => bot.getChatMember(REQUIRED_CHAT_ID, userId)),
+        retryTelegramTls(() => bot.getChatMember(REQUIRED_CHANNEL_ID, userId))
+      ]);
+      const chatStatus = isSubscribedChatMember(chatMember);
+      const channelStatus = isSubscribedChatMember(channelMember);
 
-    console.log(`Checking subscription for user ${userId}`);
-    console.log(`Chat ID: ${REQUIRED_CHAT_ID}`);
-    console.log(`Channel ID: ${REQUIRED_CHANNEL_ID}`);
-
-    // Проверяем подписку на чат
-    bot.getChatMember(REQUIRED_CHAT_ID, userId)
-      .then(chatMember => {
-        console.log(`Chat member status: ${chatMember.status}`);
-        const chatStatus = isSubscribedChatMember(chatMember);
-
-        // Проверяем подписку на канал
-        bot.getChatMember(REQUIRED_CHANNEL_ID, userId)
-          .then(channelMember => {
-            console.log(`Channel member status: ${channelMember.status}`);
-            const channelStatus = isSubscribedChatMember(channelMember);
-
-            if (chatStatus && channelStatus) {
-              bot.answerCallbackQuery(query.id, { text: '✅ Подписка подтверждена!' }).catch(() => {});
-
-              finalizeUserApproval(userId, (finalizeErr) => {
-                if (finalizeErr) {
-                  console.error('finalizeUserApproval error:', finalizeErr);
-                  bot.sendMessage(chatId, '❌ Ошибка сохранения. Попробуйте «Проверить» ещё раз.').catch(() => {});
-                  return;
-                }
-                completeOnboardingAfterSubscription(chatId, userId, subscriptionMessageId);
-              });
-            } else {
-              bot.answerCallbackQuery(query.id, { text: '❌ Нужна подписка на чат и канал', show_alert: true }).catch(() => {});
-
-              let errorMsg = '<b>❌ Вы не подписаны на:\n';
-              if (!chatStatus) errorMsg += '• AXE | CHAT💬\n';
-              if (!channelStatus) errorMsg += '• AXE | NEWS🦋\n';
-              errorMsg += '\nПожалуйста, подпишитесь и попробуйте снова.</b>';
-
-              bot.sendMessage(chatId, errorMsg, { parse_mode: 'HTML' });
-            }
-          })
-          .catch(err => {
-            console.error('Error checking channel subscription:', err);
-            bot.answerCallbackQuery(query.id, { text: '❌ Ошибка проверки канала', show_alert: true }).catch(() => {});
-            bot.sendMessage(chatId, `❌ Ошибка проверки подписки на канал.\n\nДетали: ${err.message}\n\nУбедитесь, что:\n1. Бот добавлен в канал как администратор\n2. ID канала правильный: ${REQUIRED_CHANNEL_ID}`);
-          });
-      })
-      .catch(err => {
-        console.error('Error checking chat subscription:', err);
-        bot.answerCallbackQuery(query.id, { text: '❌ Ошибка проверки чата', show_alert: true }).catch(() => {});
-        bot.sendMessage(chatId, `❌ Ошибка проверки подписки на чат.\n\nДетали: ${err.message}\n\nУбедитесь, что:\n1. Бот добавлен в чат как администратор\n2. ID чата правильный: ${REQUIRED_CHAT_ID}`);
-      });
+      if (chatStatus && channelStatus) {
+        bot.answerCallbackQuery(query.id, { text: '✅ Подписка подтверждена!' }).catch(() => {});
+        finalizeUserApproval(userId, (finalizeErr) => {
+          if (finalizeErr) {
+            console.error('finalizeUserApproval error:', finalizeErr);
+            bot.sendMessage(chatId, '❌ Ошибка сохранения. Попробуйте «Проверить» ещё раз.').catch(() => {});
+            return;
+          }
+          completeOnboardingAfterSubscription(chatId, userId, subscriptionMessageId);
+        });
+      } else {
+        bot.answerCallbackQuery(query.id, { text: '❌ Нужна подписка на чат и канал', show_alert: true }).catch(() => {});
+        let errorMsg = '<b>❌ Вы не подписаны на:\n';
+        if (!chatStatus) errorMsg += '• AXE | CHAT💬\n';
+        if (!channelStatus) errorMsg += '• AXE | NEWS🦋\n';
+        errorMsg += '\nПожалуйста, подпишитесь и попробуйте снова.</b>';
+        bot.sendMessage(chatId, errorMsg, { parse_mode: 'HTML' }).catch(() => {});
+      }
+    } catch (err) {
+      console.error('Error checking subscription:', telegramErrorSummary(err));
+      bot.answerCallbackQuery(query.id, { text: 'Не удалось проверить подписку. Попробуйте ещё раз.', show_alert: true }).catch(() => {});
+    }
     return;
   }
 
