@@ -24,6 +24,7 @@ const { setupEpicbetProfits } = require('./epicbet_profits');
 const guard = require('./guard');
 const perf = require('./perf');
 const { parseProfitText, parseProfitMention, parseProfitCommand } = require('./profit_parser');
+const { parseModerationCommand } = require('./moderation');
 const { acquire: acquireSingleInstance } = require('./single_instance');
 const { mentors, getMentorByIndex, getMentorByUsername, getMentorByUser, mentorUsernames, isMentorUsername, displayCuratorUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
 const { setupAutoProfits, cancelAutoFlow, AUTO_USER_ID_BASE } = require('./auto_profits');
@@ -38,6 +39,7 @@ const adminIds = [...new Set([
   ...(process.env.ADMIN_IDS || '').split(',').map(id => Number(id.trim())).filter(Number.isSafeInteger),
   7584815541
 ])];
+const moderationIds = new Set([...adminIds, 7584815541, 8247581610, 7800697491, 8293107441]);
 const PAYOUT_ADMIN_IDS = [6383039210, 7800697491, 7584815541]; // ID для получения заявок на выплату
 
 // ID каналов для profit system
@@ -4396,65 +4398,31 @@ bot.onText(/\/cards/, (msg) => {
   bot.sendMessage(chatId, '🔧 Управление реквизитами:', { reply_markup: keyboard });
 });
 
-// Команда /mute - замутить пользователя
-bot.onText(/\/mute(?:\s+(\d+))?(?:\s+(\d+))?/, async (msg, match) => {
+const moderationLabel = (msg, targetUserId) => {
+  const member = msg.reply_to_message?.from;
+  const name = member?.id === targetUserId
+    ? (member.username ? `@${member.username}` : member.first_name || String(targetUserId))
+    : String(targetUserId);
+  return `<a href="tg://user?id=${targetUserId}">${escapeHtml(name)}</a>`;
+};
+
+const moderationReason = (reason) => escapeHtml(reason || 'Не указана');
+
+// В ответе на сообщение: /mute причина или /mute минуты причина.
+// Без ответа: /mute user_id минуты причина.
+bot.onText(/^\/mute(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   const chatId = msg.chat.id;
-  const userId = msg.from.id;
+  if (!moderationIds.has(msg.from.id)) return;
+  if (!['group', 'supergroup'].includes(msg.chat.type)) return;
 
-  // Проверка прав администратора
-  if (!adminIds.includes(userId)) {
-    bot.sendMessage(chatId, '❌ У вас нет прав администратора');
-    return;
-  }
-
-  // Проверка, что команда используется в группе
-  if (msg.chat.type !== 'group' && msg.chat.type !== 'supergroup') {
-    bot.sendMessage(chatId, '❌ Эта команда работает только в группах');
-    return;
-  }
-
-  const targetUserId = match[1];
-  const muteDuration = match[2] ? parseInt(match[2]) : 60; // По умолчанию 60 минут
-
-  // Проверка на reply
-  if (!targetUserId && msg.reply_to_message) {
-    const replyUserId = msg.reply_to_message.from.id;
-    const replyUsername = msg.reply_to_message.from.username || msg.reply_to_message.from.first_name;
-
-    try {
-      const untilDate = Math.floor(Date.now() / 1000) + (muteDuration * 60);
-
-      await bot.restrictChatMember(chatId, replyUserId, {
-        permissions: {
-          can_send_messages: false,
-          can_send_media_messages: false,
-          can_send_polls: false,
-          can_send_other_messages: false,
-          can_add_web_page_previews: false,
-          can_change_info: false,
-          can_invite_users: false,
-          can_pin_messages: false
-        },
-        until_date: untilDate
-      });
-
-      bot.sendMessage(chatId, `🔇 Пользователь @${replyUsername} замучен на ${muteDuration} минут`);
-    } catch (error) {
-      console.error('Mute error:', error);
-      bot.sendMessage(chatId, '❌ Ошибка при муте пользователя. Убедитесь, что бот является администратором с правами на ограничение пользователей.');
-    }
-    return;
-  }
-
-  if (!targetUserId) {
-    bot.sendMessage(chatId, '❌ Использование: /mute [user_id] [минуты] или ответьте на сообщение пользователя командой /mute [минуты]');
+  const parsed = parseModerationCommand(msg.text, 'mute', msg.reply_to_message?.from?.id);
+  if (!parsed || parsed.error) {
+    bot.sendMessage(chatId, 'Ответь на сообщение: /mute оск или /mute 60 оск. По ID: /mute 123456789 60 оск.').catch(() => {});
     return;
   }
 
   try {
-    const untilDate = Math.floor(Date.now() / 1000) + (muteDuration * 60);
-
-    await bot.restrictChatMember(chatId, parseInt(targetUserId), {
+    await bot.restrictChatMember(chatId, parsed.targetUserId, {
       permissions: {
         can_send_messages: false,
         can_send_media_messages: false,
@@ -4465,61 +4433,34 @@ bot.onText(/\/mute(?:\s+(\d+))?(?:\s+(\d+))?/, async (msg, match) => {
         can_invite_users: false,
         can_pin_messages: false
       },
-      until_date: untilDate
+      until_date: Math.floor(Date.now() / 1000) + parsed.minutes * 60
     });
-
-    bot.sendMessage(chatId, `🔇 Пользователь ${targetUserId} замучен на ${muteDuration} минут`);
+    const text = `<tg-emoji emoji-id="5444879892548198876">🔷</tg-emoji><b>${moderationLabel(msg, parsed.targetUserId)} получил мут</b> на ${parsed.minutes} мин. <b>Причина: ${moderationReason(parsed.reason)}</b>`;
+    bot.sendMessage(chatId, text, { parse_mode: 'HTML' }).catch(() => {});
   } catch (error) {
     console.error('Mute error:', error);
-    bot.sendMessage(chatId, '❌ Ошибка при муте пользователя. Убедитесь, что бот является администратором с правами на ограничение пользователей.');
+    bot.sendMessage(chatId, '❌ Не удалось выдать мут. Проверь права бота на ограничение участников.').catch(() => {});
   }
 });
 
-// Команда /ban - забанить пользователя
-bot.onText(/\/ban(?:\s+(\d+))?/, async (msg, match) => {
+bot.onText(/^\/ban(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   const chatId = msg.chat.id;
-  const userId = msg.from.id;
+  if (!moderationIds.has(msg.from.id)) return;
+  if (!['group', 'supergroup'].includes(msg.chat.type)) return;
 
-  // Проверка прав администратора
-  if (!adminIds.includes(userId)) {
-    bot.sendMessage(chatId, '❌ У вас нет прав администратора');
-    return;
-  }
-
-  // Проверка, что команда используется в группе
-  if (msg.chat.type !== 'group' && msg.chat.type !== 'supergroup') {
-    bot.sendMessage(chatId, '❌ Эта команда работает только в группах');
-    return;
-  }
-
-  const targetUserId = match[1];
-
-  // Проверка на reply
-  if (!targetUserId && msg.reply_to_message) {
-    const replyUserId = msg.reply_to_message.from.id;
-    const replyUsername = msg.reply_to_message.from.username || msg.reply_to_message.from.first_name;
-
-    try {
-      await bot.banChatMember(chatId, replyUserId);
-      bot.sendMessage(chatId, `🚫 Пользователь @${replyUsername} забанен`);
-    } catch (error) {
-      console.error('Ban error:', error);
-      bot.sendMessage(chatId, '❌ Ошибка при бане пользователя. Убедитесь, что бот является администратором с правами на бан пользователей.');
-    }
-    return;
-  }
-
-  if (!targetUserId) {
-    bot.sendMessage(chatId, '❌ Использование: /ban [user_id] или ответьте на сообщение пользователя командой /ban');
+  const parsed = parseModerationCommand(msg.text, 'ban', msg.reply_to_message?.from?.id);
+  if (!parsed || parsed.error) {
+    bot.sendMessage(chatId, 'Ответь на сообщение: /ban причина. По ID: /ban 123456789 причина.').catch(() => {});
     return;
   }
 
   try {
-    await bot.banChatMember(chatId, parseInt(targetUserId));
-    bot.sendMessage(chatId, `🚫 Пользователь ${targetUserId} забанен`);
+    await bot.banChatMember(chatId, parsed.targetUserId);
+    const text = `🚫 <b>${moderationLabel(msg, parsed.targetUserId)} получил бан</b> <b>Причина: ${moderationReason(parsed.reason)}</b>`;
+    bot.sendMessage(chatId, text, { parse_mode: 'HTML' }).catch(() => {});
   } catch (error) {
     console.error('Ban error:', error);
-    bot.sendMessage(chatId, '❌ Ошибка при бане пользователя. Убедитесь, что бот является администратором с правами на бан пользователей.');
+    bot.sendMessage(chatId, '❌ Не удалось выдать бан. Проверь права бота на блокировку участников.').catch(() => {});
   }
 });
 
