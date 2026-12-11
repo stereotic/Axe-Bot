@@ -462,6 +462,7 @@ db.serialize(() => {
     profit_count INTEGER DEFAULT 0,
     last_profit_at INTEGER,
     amounts_pos INTEGER DEFAULT 0,
+    curator TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
@@ -469,6 +470,12 @@ db.serialize(() => {
   db.run(`ALTER TABLE auto_profit_users ADD COLUMN amounts_pos INTEGER DEFAULT 0`, (err) => {
     if (err && !err.message.includes('duplicate column name')) {
       console.error('Error adding amounts_pos to auto_profit_users:', err);
+    }
+  });
+
+  db.run(`ALTER TABLE auto_profit_users ADD COLUMN curator TEXT`, (err) => {
+    if (err && !err.message.includes('duplicate column name')) {
+      console.error('Error adding curator to auto_profit_users:', err);
     }
   });
 

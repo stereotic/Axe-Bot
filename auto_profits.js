@@ -11,6 +11,7 @@ const statusChats = require('./status_chats');
 const { updatePinnedMessage } = require('./update_pinned');
 const { sendPrizeNotifications } = require('./prize_notifications');
 const referrals = require('./referrals');
+const { mentors, getMentorByUsername } = require('./curators');
 
 const CASH_CHANNEL_ID = '-1003924744333'; // Общая касса
 const GENERAL_CHAT_ID = String(process.env.GENERAL_CHAT_ID || '-1003986505552'); // Общий чат
@@ -125,19 +126,17 @@ function buildPublicText(profit) {
   const em = utils.profitEmojiSet(profit.amount);
   const e = utils.tgEmoji;
 
-  if (profit.direction === 3) {
-    return `<b>${e(em.header, '🌸')}УСПЕШНЫЙ ПРОФИТ${e(em.header, '🌸')}
-
-${e(em.service, '🏠')}Сервис: Букмекер
-┣${e(em.worker, '👤')}Воркер: <a href="${profileLink}">#${escapeHtml(worker)}</a>
-┗${e(em.amount, '💸')}Сумма: ${fmt(profit.amount)}₽</b>`;
-  }
+  const service = profit.direction === 3 ? DIR_FULL[3] : profit.directionName;
+  const curator = getMentorByUsername(profit.curator);
+  const curatorLine = curator
+    ? `\n┗<tg-emoji emoji-id="5451644835406586277">👨‍🏫</tg-emoji>Куратор: @${escapeHtml(curator.username)}`
+    : '';
 
   return `<b>${e(em.header, '🌸')}УСПЕШНЫЙ ПРОФИТ${e(em.header, '🌸')}
 
-${e(em.service, '🏠')}Сервис: ${profit.directionName}
+${e(em.service, '🏠')}Сервис: ${service}
 ┣${e(em.worker, '👤')}Воркер: <a href="${profileLink}">#${escapeHtml(worker)}</a>
-┗${e(em.amount, '💸')}Сумма: ${fmt(profit.amount)}₽</b>`;
+${curator ? '┣' : '┗'}${e(em.amount, '💸')}Сумма: ${fmt(profit.amount)}₽${curatorLine}</b>`;
 }
 
 function editOrSend(bot, chatId, messageId, text, opts = {}) {
@@ -195,6 +194,7 @@ function renderPanel(bot, chatId, userId, autoId) {
     }
 
     const amountsText = (u.amounts || '').split(/[\s,;]+/).filter(Boolean).join(', ');
+    const curator = getMentorByUsername(u.curator);
     const intervalText = u.interval_from === u.interval_to
       ? `каждые ${u.interval_from} мин`
       : `каждые ${u.interval_from}-${u.interval_to} мин`;
@@ -214,6 +214,7 @@ function renderPanel(bot, chatId, userId, autoId) {
 
 💰 <b>Суммы:</b> ${escapeHtml(amountsText)}₽
 📋 <b>Направление:</b> ${dirFull(u.direction)} (${u.direction})
+👨‍🏫 <b>Куратор:</b> ${curator ? '@' + escapeHtml(curator.username) : 'Без куратора'}
 ⏰ <b>Время:</b> ${u.time_from}:00 - ${u.time_to}:59 МСК
 🔁 <b>Частота:</b> ${intervalText}
 📊 <b>Опубликовано:</b> ${fmt(u.total_amount)}₽, ${u.profit_count} профитов
@@ -232,6 +233,7 @@ ${nextLine}`;
           { text: '✏️ Время', callback_data: `ap_edittime_${u.id}` }
         ],
         [{ text: '✏️ Частота', callback_data: `ap_editinterval_${u.id}` }],
+        [{ text: '👨‍🏫 Куратор', callback_data: `ap_curator_${u.id}` }],
         [
           { text: u.enabled ? '⏸ Выключить' : '▶️ Включить', callback_data: `ap_toggle_${u.id}` },
           { text: '🗑 Удалить', callback_data: `ap_del_${u.id}` }
@@ -587,7 +589,7 @@ async function publishProfit(bot, user) {
       workerPayout,
       direction,
       directionName: dirFull(direction),
-      curator: null
+      curator: user.curator
     };
     const text = buildPublicText(profit);
 
@@ -707,6 +709,43 @@ function setupAutoProfits(bot, adminIds) {
     if (data.startsWith('ap_open_')) {
       bot.answerCallbackQuery(query.id).catch(() => {});
       renderPanel(bot, chatId, userId, parseInt(data.slice(8), 10));
+      return;
+    }
+
+    const curatorMenu = /^ap_curator_(\d+)$/.exec(data);
+    if (curatorMenu && query.message.chat.type === 'private') {
+      const [, id] = curatorMenu;
+      const rows = mentors.filter(Boolean).map(({ username }) => [
+        { text: `@${username}`, callback_data: `ap_setcurator_${id}_${username}` }
+      ]);
+      rows.push(
+        [{ text: 'Без куратора', callback_data: `ap_setcurator_${id}_-` }],
+        [{ text: '◀️ Назад', callback_data: `ap_open_${id}` }]
+      );
+      bot.answerCallbackQuery(query.id).catch(() => {});
+      panelMsg[userId] = messageId;
+      editOrSend(bot, chatId, messageId, 'Выбери куратора для этого воркера.', {
+        reply_markup: { inline_keyboard: rows }
+      }).then((msg) => {
+        if (msg?.message_id) panelMsg[userId] = msg.message_id;
+      }).catch(() => {});
+      return;
+    }
+
+    const curatorChoice = /^ap_setcurator_(\d+)_([\w]+|-)$/.exec(data);
+    if (curatorChoice && query.message.chat.type === 'private') {
+      const [, id, choice] = curatorChoice;
+      const curator = getMentorByUsername(choice);
+      if (choice !== '-' && !curator) {
+        bot.answerCallbackQuery(query.id, { text: 'Куратор недоступен' }).catch(() => {});
+        return;
+      }
+      db.run('UPDATE auto_profit_users SET curator = ? WHERE id = ?', [curator?.username ?? null, id], function (err) {
+        const status = err ? '❌ Ошибка сохранения' : this.changes ? '✅ Сохранено' : 'Воркер не найден';
+        bot.answerCallbackQuery(query.id, { text: status }).catch(() => {});
+        panelMsg[userId] = messageId;
+        renderPanel(bot, chatId, userId, id);
+      });
       return;
     }
 
