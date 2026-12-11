@@ -25,7 +25,7 @@ const guard = require('./guard');
 const perf = require('./perf');
 const { parseProfitText, parseProfitMention, parseProfitCommand } = require('./profit_parser');
 const { acquire: acquireSingleInstance } = require('./single_instance');
-const { mentors, getMentorByIndex, getMentorByUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
+const { mentors, getMentorByIndex, getMentorByUsername, getMentorByCurrentUsername, mentorUsernames, isMentorUsername, displayCuratorUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
 const { setupAutoProfits, cancelAutoFlow, AUTO_USER_ID_BASE } = require('./auto_profits');
 const { sendPrizeNotifications } = require('./prize_notifications');
 const referrals = require('./referrals');
@@ -1034,7 +1034,8 @@ async function handleProtectedCallback(query, data, chatId, userId) {
     bot.answerCallbackQuery(query.id);
 
     // Получаем количество учеников куратора
-    db.get('SELECT COUNT(*) as count FROM users WHERE curator = ?', [mentor.username], (err, result) => {
+    const curatorNames = mentorUsernames(mentor).map((name) => name.toLowerCase());
+    db.get(`SELECT COUNT(*) as count FROM users WHERE LOWER(curator) IN (${curatorNames.map(() => '?').join(',')})`, curatorNames, (err, result) => {
       const studentsCount = err ? 0 : result.count;
       const monthsOnPosition = calcMonthsOnPosition(mentor.hiredAt);
 
@@ -2017,7 +2018,7 @@ function buildPublicText(profit) {
     // В публикации выводим профильный тег, а не Telegram username из команды.
     const worker = String(profit.name || profit.username || '').replace(/^[@#]+/, '');
     const fmt = Number(profit.amount).toLocaleString('de-DE');
-    const curatorLine = profit.curator ? `\n┗<tg-emoji emoji-id="5451644835406586277">👨‍🏫</tg-emoji>Куратор: @${profit.curator}` : '';
+    const curatorLine = profit.curator ? `\n┗<tg-emoji emoji-id="5451644835406586277">👨‍🏫</tg-emoji>Куратор: @${displayCuratorUsername(profit.curator)}` : '';
     return `<b>${e(em.header, '🌸')}УСПЕШНЫЙ ПРОФИТ${e(em.header, '🌸')}
 
 ${e(em.service, '🏠')}Сервис: Букмекер
@@ -2030,7 +2031,7 @@ ${e(em.service, '🏠')}Сервис: Букмекер
 ${e(em.service, '🏠')}Сервис: ${profit.directionName}
 ┣${e(em.worker, '👤')}Воркер: <a href="${profileLink}">${profit.name}</a>`;
   if ([1, 3].includes(profit.direction) && profit.curator) {
-    text += `\n┣${e(em.amount, '💸')}Сумма: ${utils.formatAmount(profit.amount)}₽\n┗<tg-emoji emoji-id="5451644835406586277">👨‍🏫</tg-emoji>Куратор: @${profit.curator}</b>`;
+    text += `\n┣${e(em.amount, '💸')}Сумма: ${utils.formatAmount(profit.amount)}₽\n┗<tg-emoji emoji-id="5451644835406586277">👨‍🏫</tg-emoji>Куратор: @${displayCuratorUsername(profit.curator)}</b>`;
   } else {
     text += `\n┗${e(em.amount, '💸')}Сумма: ${utils.formatAmount(profit.amount)}₽</b>`;
   }
@@ -2080,7 +2081,7 @@ function prepareDrawProfit(chatId, { username: workerUsername, amount, direction
       direction: direction,
       directionName: directionName,
       shares: shares,
-      curator: user ? user.curator : null,
+      curator: user?.curator ? displayCuratorUsername(user.curator) : null,
       curatorPayout: hasCurator ? Math.floor(amount * 20 / 100) : null,
       percent: user ? user.percent : null,
       isRegistered: !!user,
@@ -2154,7 +2155,7 @@ bot.onText(/^@[^\s]+\s+\d+₽?\s+[123]/, (msg) => {
       direction: direction,
       directionName: directionName,
       shares: shares,
-      curator: user.curator || null,
+      curator: user.curator ? displayCuratorUsername(user.curator) : null,
       curatorPayout: hasCurator ? Math.floor(amount * 20 / 100) : null,
       percent: user.percent || null,
       isRegistered: true,
@@ -2884,14 +2885,14 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
   // Панель куратора /cur: карточка ученика
   if (data.startsWith('cur_student_')) {
     const studentUserId = parseInt(data.replace('cur_student_', ''), 10);
-    const mentor = getMentorByUsername(query.from.username);
+    const mentor = getMentorByCurrentUsername(query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
     }
 
     db.get('SELECT * FROM users WHERE user_id = ?', [studentUserId], (err, student) => {
-      if (err || !student || String(student.curator || '').toLowerCase() !== mentor.username.toLowerCase()) {
+      if (err || !student || !isMentorUsername(mentor, student.curator)) {
         bot.answerCallbackQuery(query.id, { text: '❌ Ученик не найден', show_alert: true });
         return;
       }
@@ -2905,7 +2906,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
           const text = `<b>Ученик: @${tag}
 Профитов: ${cnt}
 Сумма профитов: ${fmtCurAmount(total)}₽
-Куратор: @${student.curator}</b>`;
+Куратор: @${displayCuratorUsername(student.curator)}</b>`;
           const keyboard = {
             inline_keyboard: [
               [{ text: 'Отвязать ученика', callback_data: `cur_detach_${studentUserId}` }],
@@ -2926,14 +2927,14 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
   // Панель куратора /cur: отвязка ученика (список перерисовывается — ученик исчезает)
   if (data.startsWith('cur_detach_')) {
     const studentUserId = parseInt(data.replace('cur_detach_', ''), 10);
-    const mentor = getMentorByUsername(query.from.username);
+    const mentor = getMentorByCurrentUsername(query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
     }
 
     db.get('SELECT curator FROM users WHERE user_id = ?', [studentUserId], (err, row) => {
-      if (err || !row || String(row.curator || '').toLowerCase() !== mentor.username.toLowerCase()) {
+      if (err || !row || !isMentorUsername(mentor, row.curator)) {
         bot.answerCallbackQuery(query.id, { text: '❌ Ученик не привязан к тебе', show_alert: true });
         return;
       }
@@ -2953,7 +2954,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
 
   // Панель куратора /cur: обновление списка
   if (data === 'cur_refresh_') {
-    const mentor = getMentorByUsername(query.from.username);
+    const mentor = getMentorByCurrentUsername(query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
@@ -4090,8 +4091,8 @@ function profitWord(n) {
 // Собирает контент панели /cur: список учеников + сумма их профитов
 function buildCurContent(mentor) {
   return new Promise((resolve) => {
-    const curatorName = mentor.username;
-    db.all('SELECT user_id, username, name FROM users WHERE LOWER(curator) = LOWER(?) ORDER BY user_id ASC', [curatorName], (err, students) => {
+    const curatorNames = mentorUsernames(mentor).map((name) => name.toLowerCase());
+    db.all(`SELECT user_id, username, name FROM users WHERE LOWER(curator) IN (${curatorNames.map(() => '?').join(',')}) ORDER BY user_id ASC`, curatorNames, (err, students) => {
       if (err || !students || students.length === 0) {
         resolve({
           text: `<b><tg-emoji emoji-id="5445178551689062106">🟩</tg-emoji>Твои ученики\n\nУ тебя пока нет учеников.</b>`,
@@ -4160,7 +4161,7 @@ bot.onText(/\/cur(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   if (msg.chat.type !== 'private') return;
   if (!(await requireFullAccess(userId, chatId, msg.from, msg.chat.type))) return;
 
-  const mentor = getMentorByUsername(msg.from.username);
+  const mentor = getMentorByCurrentUsername(msg.from.username);
   if (!mentor) {
     bot.sendMessage(chatId, '❌ Команда /cur доступна только кураторам.').catch(() => {});
     return;

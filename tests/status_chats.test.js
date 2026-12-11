@@ -25,6 +25,7 @@ test('info panel offers only the PRO status chat', () => {
     ['Меню']
   ]);
   assert.equal(unlocked[3][0].icon_custom_emoji_id, '5451805523018033441');
+  assert.equal(unlocked[4][0].icon_custom_emoji_id, '5451767267744328949');
   assert.equal(locked.length, 5);
   assert.equal(unlocked.length, 5);
 });

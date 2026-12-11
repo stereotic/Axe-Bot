@@ -74,7 +74,7 @@ const buildInfoKeyboard = (status) => ({
       { text: 'Новости', url: OPEN_CHAT_LINKS.news }
     ],
     [{ text: 'Материалы', icon_custom_emoji_id: MATERIALS_BUTTON_EMOJI_ID, url: OPEN_CHAT_LINKS.materials }],
-    [{ text: 'Меню', callback_data: 'back_to_menu' }]
+    [{ text: 'Меню', icon_custom_emoji_id: '5451767267744328949', callback_data: 'back_to_menu' }]
   ]
 });
 

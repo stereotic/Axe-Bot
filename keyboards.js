@@ -54,23 +54,18 @@ const keyboards = {
         [{ text: 'Профиль', callback_data: 'profile' }],
         [passButton],
         [
-          { text: 'Букмекер', callback_data: 'card' },
-          { text: 'Биржа', callback_data: 'work' }
+          { text: 'Букмекер', icon_custom_emoji_id: '5228747861084123812', callback_data: 'card' },
+          { text: 'Биржа', icon_custom_emoji_id: '5415994480840979316', callback_data: 'work' }
         ],
         [
           { text: 'Комьюнити', callback_data: 'community' },
           { text: 'Обучение', callback_data: 'training' }
         ],
         [
-          { text: 'Feedback', url: 'https://t.me/AXE_TEAM_Official' },
+          { text: 'Feedback', url: 'https://t.me/FB_AXE' },
           { text: 'Полезное', callback_data: 'useful' }
         ],
-        [
-          { text: 'AXE SMS', icon_custom_emoji_id: '5452028784008010696', url: 'https://t.me/AXE_SMS_xBot' },
-          { text: 'AXE DICE', icon_custom_emoji_id: '5447414344159631158', url: 'https://t.me/AXE_DICE_xBot' }
-        ],
-        [{ text: 'INFO', icon_custom_emoji_id: '5449873797052148929', callback_data: 'information' }],
-        [{ text: 'AXE Poker Project', icon_custom_emoji_id: '5445164597340316440', url: 'https://t.me/AXE_PokerProject_xBot' }]
+        [{ text: 'Информация', icon_custom_emoji_id: '5451737714074364923', callback_data: 'information' }]
       ]
     };
   },
@@ -154,7 +149,7 @@ const keyboards = {
 
   feedback: {
     inline_keyboard: [
-      [{ text: 'Feedback', url: 'https://t.me/AXE_TEAM_Official' }],
+      [{ text: 'Feedback', url: 'https://t.me/FB_AXE' }],
       [{ text: 'Назад в меню', callback_data: 'back_to_menu' }]
     ]
   },

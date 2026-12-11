@@ -2,7 +2,8 @@
 const mentors = [
   null, // Старые кнопки Maximus_AXE с индексом 0 должны стать недействительными.
   {
-    username: 'Arachnophobia_AXE',
+    username: 'arach_axe',
+    aliases: ['Arachnophobia_AXE'],
     userId: null,
     banner: 'mentor_alprazalam.jpg',
     service: 'Биржа, Букмекер',
@@ -22,6 +23,20 @@ function normalizeUsername(value) {
   return String(value || '').trim().replace(/^@/, '').toLowerCase();
 }
 
+function mentorUsernames(mentor) {
+  return [mentor.username, ...(mentor.aliases || [])];
+}
+
+function isMentorUsername(mentor, username) {
+  const needle = normalizeUsername(username);
+  return Boolean(mentor && needle && mentorUsernames(mentor).some((name) => normalizeUsername(name) === needle));
+}
+
+function displayCuratorUsername(username) {
+  const mentor = getMentorByUsername(username);
+  return mentor ? mentor.username : String(username || '').replace(/^@/, '');
+}
+
 function getMentorByIndex(index) {
   return mentors[index] || null;
 }
@@ -29,6 +44,11 @@ function getMentorByIndex(index) {
 function getMentorByUsername(username) {
   const needle = normalizeUsername(username);
   if (!needle) return null;
+  return mentors.find((m) => isMentorUsername(m, needle)) || null;
+}
+
+function getMentorByCurrentUsername(username) {
+  const needle = normalizeUsername(username);
   return mentors.find((m) => m && normalizeUsername(m.username) === needle) || null;
 }
 
@@ -40,13 +60,12 @@ function resolveMentorChatId(db, mentor, callback) {
   }
   const needle = normalizeUsername(mentor.username);
   db.get(
-    'SELECT user_id FROM users WHERE LOWER(username) = ? OR LOWER(name) = ? LIMIT 1',
-    [needle, needle],
+    'SELECT user_id FROM users WHERE LOWER(username) = ? LIMIT 1',
+    [needle],
     (err, row) => {
       if (!err && row) {
         mentor.userId = row.user_id;
-        callback(row.user_id);
-        return;
+        return callback(row.user_id);
       }
       callback(null);
     }
@@ -94,6 +113,10 @@ module.exports = {
   mentors,
   getMentorByIndex,
   getMentorByUsername,
+  getMentorByCurrentUsername,
+  mentorUsernames,
+  isMentorUsername,
+  displayCuratorUsername,
   resolveMentorChatId,
   resolveCuratorPercent,
   notifyCuratorOfProfit
