@@ -25,7 +25,7 @@ const guard = require('./guard');
 const perf = require('./perf');
 const { parseProfitText, parseProfitMention, parseProfitCommand } = require('./profit_parser');
 const { acquire: acquireSingleInstance } = require('./single_instance');
-const { mentors, getMentorByIndex, getMentorByUsername, getMentorByCurrentUsername, mentorUsernames, isMentorUsername, displayCuratorUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
+const { mentors, getMentorByIndex, getMentorByUsername, getMentorByUser, mentorUsernames, isMentorUsername, displayCuratorUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
 const { setupAutoProfits, cancelAutoFlow, AUTO_USER_ID_BASE } = require('./auto_profits');
 const { sendPrizeNotifications } = require('./prize_notifications');
 const referrals = require('./referrals');
@@ -2888,7 +2888,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
   // Панель куратора /cur: карточка ученика
   if (data.startsWith('cur_student_')) {
     const studentUserId = parseInt(data.replace('cur_student_', ''), 10);
-    const mentor = getMentorByCurrentUsername(query.from.username);
+    const mentor = getMentorByUser(userId, query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
@@ -2930,7 +2930,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
   // Панель куратора /cur: отвязка ученика (список перерисовывается — ученик исчезает)
   if (data.startsWith('cur_detach_')) {
     const studentUserId = parseInt(data.replace('cur_detach_', ''), 10);
-    const mentor = getMentorByCurrentUsername(query.from.username);
+    const mentor = getMentorByUser(userId, query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
@@ -2957,7 +2957,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
 
   // Панель куратора /cur: обновление списка
   if (data === 'cur_refresh_') {
-    const mentor = getMentorByCurrentUsername(query.from.username);
+    const mentor = getMentorByUser(userId, query.from.username);
     if (!mentor) {
       bot.answerCallbackQuery(query.id, { text: '❌ Доступ запрещен', show_alert: true });
       return;
@@ -4162,9 +4162,7 @@ bot.onText(/\/cur(?:@[\w_]+)?(?:\s|$)/, async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   if (msg.chat.type !== 'private') return;
-  if (!(await requireFullAccess(userId, chatId, msg.from, msg.chat.type))) return;
-
-  const mentor = getMentorByCurrentUsername(msg.from.username);
+  const mentor = getMentorByUser(userId, msg.from.username);
   if (!mentor) {
     bot.sendMessage(chatId, '❌ Команда /cur доступна только кураторам.').catch(() => {});
     return;

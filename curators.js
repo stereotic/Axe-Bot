@@ -4,7 +4,7 @@ const mentors = [
   {
     username: 'arach_axe',
     aliases: ['Arachnophobia_AXE'],
-    userId: null,
+    userId: 8247581610,
     banner: 'mentor_alprazalam.jpg',
     service: 'Биржа, Букмекер',
     hiredAt: '05.08.2026',
@@ -50,6 +50,14 @@ function getMentorByUsername(username) {
 function getMentorByCurrentUsername(username) {
   const needle = normalizeUsername(username);
   return mentors.find((m) => m && normalizeUsername(m.username) === needle) || null;
+}
+
+function getMentorByUser(userId, username) {
+  const id = Number(userId);
+  const boundMentor = mentors.find((m) => m && m.userId === id);
+  if (boundMentor) return boundMentor;
+  const mentor = getMentorByCurrentUsername(username);
+  return mentor && !mentor.userId ? mentor : null;
 }
 
 // Резолвим Telegram ID куратора: сначала in-memory, затем по users таблице (username/name).
@@ -114,6 +122,7 @@ module.exports = {
   getMentorByIndex,
   getMentorByUsername,
   getMentorByCurrentUsername,
+  getMentorByUser,
   mentorUsernames,
   isMentorUsername,
   displayCuratorUsername,

@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const templates = require('../message_templates');
-const { mentors, getMentorByUsername, getMentorByCurrentUsername, displayCuratorUsername } = require('../curators');
+const { mentors, getMentorByUsername, getMentorByCurrentUsername, getMentorByUser, displayCuratorUsername } = require('../curators');
 const keyboards = require('../keyboards');
 
 const visibleLength = (html) => html.replace(/<[^>]*>/g, '').length;
@@ -31,6 +31,13 @@ test('old curator records display the new tag without authorizing the old userna
   assert.equal(displayCuratorUsername('Arachnophobia_AXE'), 'arach_axe');
   assert.equal(getMentorByCurrentUsername('Arachnophobia_AXE'), null);
   assert.equal(getMentorByCurrentUsername('arach_axe'), mentors[1]);
+});
+
+test('curator panel belongs to the bound Telegram ID', () => {
+  assert.equal(mentors[1].userId, 8247581610);
+  assert.equal(mentors[1].percent, 20);
+  assert.equal(getMentorByUser(8247581610, undefined), mentors[1]);
+  assert.equal(getMentorByUser(123456789, 'arach_axe'), null);
 });
 
 test('profile shows the saved payout choice and escapes account fields', () => {
