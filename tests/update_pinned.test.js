@@ -86,3 +86,17 @@ test('entity offsets use Telegram UTF-16 positions and decode escaped labels', (
   assert.equal(result.entities[1].offset, 2);
   assert.equal(result.entities[1].length, 5);
 });
+
+test('unchanged premium entities do not trigger the standard emoji fallback', async () => {
+  const s = fixture();
+  s.bot.editMessageText = async (text, options) => {
+    s.edits.push({ text, options });
+    if (options.parse_mode === 'HTML') {
+      throw new Error('ETELEGRAM: 400 Bad Request: can\'t parse entities: Can\'t find end tag corresponding to start tag "tg-emoji"');
+    }
+    throw new Error('ETELEGRAM: 400 Bad Request: message is not modified: specified new message content and reply markup are exactly the same');
+  };
+  await s.update(s.bot);
+  assert.equal(s.edits.length, 2);
+  assert.equal(s.edits[1].options.entities.filter((e) => e.type === 'custom_emoji').length, 12);
+});

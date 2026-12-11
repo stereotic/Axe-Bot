@@ -232,6 +232,7 @@ async function editPinnedMessage(bot, chatId, messageId, messageText) {
         chat_id: chatId, message_id: messageId, disable_web_page_preview: true, entities
       });
     } catch (entitiesError) {
+      if (String(entitiesError?.message || '').includes('message is not modified')) return;
       console.error('Pinned message entities rejected:', entitiesError.message);
       await bot.editMessageText(stripCustomEmojiTags(messageText), options);
     }
