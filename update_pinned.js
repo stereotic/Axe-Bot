@@ -225,8 +225,16 @@ async function editPinnedMessage(bot, chatId, messageId, messageText) {
     await bot.editMessageText(messageText, options);
   } catch (error) {
     if (!isCustomEmojiParseError(error)) throw error;
-    console.warn('Pinned message custom emoji rejected; retrying with standard emoji');
-    await bot.editMessageText(stripCustomEmojiTags(messageText), options);
+    console.warn('Pinned message HTML custom emoji rejected; retrying with entities');
+    try {
+      const { text, entities } = pinnedHtmlToEntities(messageText);
+      await bot.editMessageText(text, {
+        chat_id: chatId, message_id: messageId, disable_web_page_preview: true, entities
+      });
+    } catch (entitiesError) {
+      console.error('Pinned message entities rejected:', entitiesError.message);
+      await bot.editMessageText(stripCustomEmojiTags(messageText), options);
+    }
   }
 }
 
@@ -240,8 +248,14 @@ async function createPinnedMessage(bot, chatId, messageText) {
     sentMessage = await bot.sendMessage(chatId, messageText, options);
   } catch (error) {
     if (!isCustomEmojiParseError(error)) throw error;
-    console.warn('Pinned message custom emoji rejected; retrying with standard emoji');
-    sentMessage = await bot.sendMessage(chatId, stripCustomEmojiTags(messageText), options);
+    console.warn('Pinned message HTML custom emoji rejected; retrying with entities');
+    try {
+      const { text, entities } = pinnedHtmlToEntities(messageText);
+      sentMessage = await bot.sendMessage(chatId, text, { disable_web_page_preview: true, entities });
+    } catch (entitiesError) {
+      console.error('Pinned message entities rejected:', entitiesError.message);
+      sentMessage = await bot.sendMessage(chatId, stripCustomEmojiTags(messageText), options);
+    }
   }
 
   await savePinnedMessageId(sentMessage.message_id, chatId);
@@ -255,6 +269,46 @@ function isCustomEmojiParseError(error) {
 
 function stripCustomEmojiTags(html) {
   return String(html).replace(/<\/?tg-emoji\b[^>]*>/gi, '');
+}
+
+function pinnedHtmlToEntities(html) {
+  const source = String(html);
+  const token = /<(\/)?(tg-emoji|b|a)\b([^>]*)>/gi;
+  const decode = (value) => value.replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => ({
+    amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'"
+  })[name]);
+  const entities = [];
+  const open = [];
+  let text = '';
+  let cursor = 0;
+  for (const match of source.matchAll(token)) {
+    text += decode(source.slice(cursor, match.index));
+    cursor = match.index + match[0].length;
+    const tag = match[2].toLowerCase();
+    if (match[1]) {
+      const item = open.pop();
+      if (!item || item.tag !== tag) throw new Error(`Unbalanced pinned markup: ${tag}`);
+      item.entity.length = text.length - item.entity.offset;
+      if (item.entity.length > 0) entities.push(item.entity);
+      continue;
+    }
+    const entity = { type: tag === 'b' ? 'bold' : tag === 'a' ? 'text_link' : 'custom_emoji', offset: text.length };
+    if (tag === 'a') {
+      const href = match[3].match(/\bhref="([^"]*)"/i);
+      if (!href) throw new Error('Pinned link is missing href');
+      entity.url = decode(href[1]);
+    }
+    if (tag === 'tg-emoji') {
+      const emojiId = match[3].match(/\bemoji-id="(\d+)"/i);
+      if (!emojiId) throw new Error('Pinned custom emoji is missing ID');
+      entity.custom_emoji_id = emojiId[1];
+    }
+    open.push({ tag, entity });
+  }
+  text += decode(source.slice(cursor));
+  if (open.length) throw new Error('Unclosed pinned markup');
+  entities.sort((a, b) => a.offset - b.offset || b.length - a.length);
+  return { text, entities };
 }
 
 function updatePinnedMessage(bot, chatId = configuredChatId()) {
@@ -311,5 +365,6 @@ module.exports = {
   loadPinnedMessageId,
   updatePinnedMessage,
   getUsdRate,
-  stripCustomEmojiTags
+  stripCustomEmojiTags,
+  pinnedHtmlToEntities
 };

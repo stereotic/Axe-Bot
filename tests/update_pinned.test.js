@@ -27,6 +27,7 @@ function fixture() {
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'update_pinned.js'), 'utf8'), context);
   state.update = context.module.exports.updatePinnedMessage;
+  state.toEntities = context.module.exports.pinnedHtmlToEntities;
   state.bot = { async editMessageText(text, options) { state.edits.push({ text, options }); } };
   return state;
 }
@@ -57,7 +58,7 @@ test('concurrent refreshes share one request and preserve premium emoji markup',
   assert.equal((s.edits[0].text.match(/<tg-emoji /g) || []).length, 12);
 });
 
-test('pinned message retries with standard emoji when Telegram rejects custom emoji markup', async () => {
+test('pinned message retries with premium emoji entities when Telegram rejects HTML markup', async () => {
   const s = fixture();
   s.bot.editMessageText = async (text, options) => {
     s.edits.push({ text, options });
@@ -68,6 +69,20 @@ test('pinned message retries with standard emoji when Telegram rejects custom em
   await s.update(s.bot);
   assert.equal(s.edits.length, 2);
   assert.doesNotMatch(s.edits[1].text, /tg-emoji/);
-  assert.match(s.edits[1].text, /Касса за сутки -<\/b> 100₽/);
+  assert.match(s.edits[1].text, /Касса за сутки - 100₽/);
+  assert.equal(s.edits[1].options.parse_mode, undefined);
+  assert.equal(s.edits[1].options.entities.filter((e) => e.type === 'custom_emoji').length, 12);
+  assert.ok(s.edits[1].options.entities.some((e) => e.type === 'bold'));
+  assert.ok(s.edits[1].options.entities.some((e) => e.type === 'text_link'));
   assert.equal(s.edits[1].options.message_id, 118);
+});
+
+test('entity offsets use Telegram UTF-16 positions and decode escaped labels', () => {
+  const s = fixture();
+  const result = s.toEntities('<tg-emoji emoji-id="123">🪓</tg-emoji><b>&lt;Имя&gt;</b>');
+  assert.equal(result.text, '🪓<Имя>');
+  assert.equal(result.entities[0].offset, 0);
+  assert.equal(result.entities[0].length, 2);
+  assert.equal(result.entities[1].offset, 2);
+  assert.equal(result.entities[1].length, 5);
 });
