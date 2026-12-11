@@ -215,23 +215,46 @@ ${topWorkerLine}
 }
 
 async function editPinnedMessage(bot, chatId, messageId, messageText) {
-  await bot.editMessageText(messageText, {
+  const options = {
     chat_id: chatId,
     message_id: messageId,
     parse_mode: 'HTML',
     disable_web_page_preview: true
-  });
+  };
+  try {
+    await bot.editMessageText(messageText, options);
+  } catch (error) {
+    if (!isCustomEmojiParseError(error)) throw error;
+    console.warn('Pinned message custom emoji rejected; retrying with standard emoji');
+    await bot.editMessageText(stripCustomEmojiTags(messageText), options);
+  }
 }
 
 async function createPinnedMessage(bot, chatId, messageText) {
-  const sentMessage = await bot.sendMessage(chatId, messageText, {
+  const options = {
     parse_mode: 'HTML',
     disable_web_page_preview: true
-  });
+  };
+  let sentMessage;
+  try {
+    sentMessage = await bot.sendMessage(chatId, messageText, options);
+  } catch (error) {
+    if (!isCustomEmojiParseError(error)) throw error;
+    console.warn('Pinned message custom emoji rejected; retrying with standard emoji');
+    sentMessage = await bot.sendMessage(chatId, stripCustomEmojiTags(messageText), options);
+  }
 
   await savePinnedMessageId(sentMessage.message_id, chatId);
   await bot.pinChatMessage(chatId, sentMessage.message_id, { disable_notification: true });
   console.log('✅ Закрепленное сообщение создано, ID:', sentMessage.message_id);
+}
+
+function isCustomEmojiParseError(error) {
+  return /can't parse entities:.*tg-emoji/i.test(String(error?.message || ''));
+}
+
+function stripCustomEmojiTags(html) {
+  return String(html).replace(/<\/?tg-emoji\b[^>]*>/gi, '');
 }
 
 function updatePinnedMessage(bot, chatId = configuredChatId()) {
@@ -287,5 +310,6 @@ async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
 module.exports = {
   loadPinnedMessageId,
   updatePinnedMessage,
-  getUsdRate
+  getUsdRate,
+  stripCustomEmojiTags
 };

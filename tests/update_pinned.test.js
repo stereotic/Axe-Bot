@@ -16,7 +16,7 @@ function fixture() {
     run(sql, params, cb) { state.writes.push(params); cb(null); }
   };
   const context = {
-    module: { exports: {} }, console: { log() {}, error() {} },
+    module: { exports: {} }, console: { log() {}, warn() {}, error() {} },
     __dirname: path.join(__dirname, '..'),
     process: { env: { GENERAL_CHAT_ID: '-1005994593887', PINNED_MESSAGE_ID: '118', BOT_USERNAME: 'Main_AXExBOT' } },
     require(name) {
@@ -55,4 +55,19 @@ test('concurrent refreshes share one request and preserve premium emoji markup',
   await Promise.all([s.update(s.bot), s.update(s.bot), s.update(s.bot)]);
   assert.equal(s.edits.length, 1);
   assert.equal((s.edits[0].text.match(/<tg-emoji /g) || []).length, 12);
+});
+
+test('pinned message retries with standard emoji when Telegram rejects custom emoji markup', async () => {
+  const s = fixture();
+  s.bot.editMessageText = async (text, options) => {
+    s.edits.push({ text, options });
+    if (s.edits.length === 1) {
+      throw new Error('ETELEGRAM: 400 Bad Request: can\'t parse entities: Can\'t find end tag corresponding to start tag "tg-emoji"');
+    }
+  };
+  await s.update(s.bot);
+  assert.equal(s.edits.length, 2);
+  assert.doesNotMatch(s.edits[1].text, /tg-emoji/);
+  assert.match(s.edits[1].text, /Касса за сутки -<\/b> 100₽/);
+  assert.equal(s.edits[1].options.message_id, 118);
 });
