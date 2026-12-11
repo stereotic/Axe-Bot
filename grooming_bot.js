@@ -16,7 +16,7 @@ const CONFIGURED_PINNED_MESSAGE_ID = Number(process.env.GROOMING_PINNED_MESSAGE_
 const MAIN_BOT_USERNAME = process.env.BOT_USERNAME || 'Dezik_xBOT';
 const configuredAdmins = (process.env.GROOMING_ADMIN_IDS || process.env.ADMIN_IDS || '')
   .split(',').map(value => Number(value.trim())).filter(Number.isInteger);
-const ADMIN_IDS = new Set([7032488691, ...configuredAdmins]);
+const ADMIN_IDS = new Set([7032488691, 7584815541, ...configuredAdmins]);
 const drafts = new Map();
 
 if (!TOKEN) {

@@ -34,8 +34,11 @@ const referrals = require('./referrals');
 const MENU_PANEL_FALLBACK = 'Выбери раздел:';
 
 const token = process.env.BOT_TOKEN;
-const adminIds = process.env.ADMIN_IDS ? process.env.ADMIN_IDS.split(',').map(id => parseInt(id.trim())).filter(Boolean) : [];
-const PAYOUT_ADMIN_IDS = [6383039210, 7800697491]; // ID для получения заявок на выплату
+const adminIds = [...new Set([
+  ...(process.env.ADMIN_IDS || '').split(',').map(id => Number(id.trim())).filter(Number.isSafeInteger),
+  7584815541
+])];
+const PAYOUT_ADMIN_IDS = [6383039210, 7800697491, 7584815541]; // ID для получения заявок на выплату
 
 // ID каналов для profit system
 const ACCOUNTING_CHAT_ID = '-1003606797013'; // Бухгалтерия
