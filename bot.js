@@ -25,6 +25,7 @@ const guard = require('./guard');
 const perf = require('./perf');
 const { parseProfitText, parseProfitMention, parseProfitCommand } = require('./profit_parser');
 const { parseModerationCommand } = require('./moderation');
+const { parseBroadcastAudience, selectBroadcastRecipients } = require('./broadcast_audience');
 const { acquire: acquireSingleInstance } = require('./single_instance');
 const { mentors, getMentorByIndex, getMentorByUsername, getMentorByUser, mentorUsernames, isMentorUsername, displayCuratorUsername, resolveMentorChatId, notifyCuratorOfProfit } = require('./curators');
 const { setupAutoProfits, cancelAutoFlow, AUTO_USER_ID_BASE } = require('./auto_profits');
@@ -2238,22 +2239,24 @@ bot.on('message', perf.wrap('message_handler', async (msg) => {
       return;
     }
 
+    const audience = broadcastMode[userId];
     delete broadcastMode[userId];
 
-    // Получаем всех пользователей из базы
-    db.all('SELECT DISTINCT user_id FROM users', async (err, users) => {
+    db.all('SELECT DISTINCT user_id, total_earned FROM users', async (err, allUsers) => {
       if (err) {
         console.error('Error getting users:', err);
         bot.sendMessage(chatId, '❌ Ошибка получения списка пользователей');
         return;
       }
 
+      const users = selectBroadcastRecipients(allUsers || [], audience, AUTO_USER_ID_BASE);
+
       if (!users || users.length === 0) {
-        bot.sendMessage(chatId, '❌ В базе данных нет пользователей');
+        bot.sendMessage(chatId, audience === 'pro' ? '❌ Нет пользователей со статусом PRO и выше.' : '❌ В базе данных нет пользователей');
         return;
       }
 
-      bot.sendMessage(chatId, `📊 Начинаю рассылку для ${users.length} пользователей...`);
+      bot.sendMessage(chatId, `📊 Начинаю рассылку ${audience === 'pro' ? 'для PRO и выше' : 'для всех пользователей'}: ${users.length} получателей...`);
 
       let successCount = 0;
       let failCount = 0;
@@ -4556,8 +4559,8 @@ bot.onText(/\/sendkeyboard/, async (msg) => {
   });
 });
 
-// Команда /broadcast - начать рассылку (только для админов)
-bot.onText(/\/broadcast/, (msg) => {
+// /broadcast — всем, /broadcast pro — только пользователям уровня PRO и выше.
+bot.onText(/^\/broadcast(?:@[\w_]+)?(?:\s|$)/i, (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
 
@@ -4572,8 +4575,22 @@ bot.onText(/\/broadcast/, (msg) => {
     return;
   }
 
-  broadcastMode[userId] = true;
-  bot.sendMessage(chatId, '📢 <b>Режим рассылки активирован</b>\n\nОтправьте следующее сообщение, которое хотите разослать всем пользователям.\n\nПоддерживаются:\n• Текст (с форматированием HTML)\n• Фото\n• Видео\n• Документы\n• Стикеры\n\nДля отмены отправьте /cancel', { parse_mode: 'HTML' });
+  const audience = parseBroadcastAudience(msg.text);
+  if (!audience) {
+    bot.sendMessage(chatId, '❌ Использование: /broadcast — всем, /broadcast pro — пользователям PRO и выше.').catch(() => {});
+    return;
+  }
+
+  db.all('SELECT DISTINCT user_id, total_earned FROM users', (err, users) => {
+    if (err) {
+      console.error('Error counting broadcast recipients:', err);
+      bot.sendMessage(chatId, '❌ Не удалось получить список получателей. Попробуйте ещё раз.').catch(() => {});
+      return;
+    }
+    const count = selectBroadcastRecipients(users || [], audience, AUTO_USER_ID_BASE).length;
+    broadcastMode[userId] = audience;
+    bot.sendMessage(chatId, `📢 <b>Режим рассылки активирован</b>\nАудитория: <b>${audience === 'pro' ? 'PRO и выше' : 'все пользователи'}</b>\nПолучателей сейчас: <b>${count}</b>\n\nОтправьте следующее сообщение для рассылки. Поддерживаются текст, фото, видео, документы и стикеры.\n\nДля отмены отправьте /cancel`, { parse_mode: 'HTML' }).catch(() => {});
+  });
 });
 
 // Команда /cancel - отменить рассылку
