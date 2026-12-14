@@ -4049,14 +4049,17 @@ bot.onText(/\/staff/, async (msg) => {
   if (!(await requireFullAccess(msg.from.id, chatId, msg.from, msg.chat.type))) return;
   const staffText = `<tg-emoji emoji-id="5233673909399757177">🦺</tg-emoji><b>Лица администрации</b>
 
-┏ <tg-emoji emoji-id="5231053189075216988">👨‍🏫</tg-emoji><b>Кураторы</b>
-┗  @arach_axe
+<tg-emoji emoji-id="5231053189075216988">👨‍🏫</tg-emoji><b>Кураторы</b>
+<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@arach_axe</b>
 
-┏<tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (карта)</b>
-┗ @Fin_AXE_Usdt
+<tg-emoji emoji-id="5231012910871918327">🛡️</tg-emoji><b>Модераторы</b>
+<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@YUNG_TRAPPA_AXE</b>
 
-┏<tg-emoji emoji-id="5231432847004316363">📪</tg-emoji><b>Feedback</b>
-┗ @FB_AXE
+<tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (Карта)</b>
+<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@Fin_AXE_Usdt</b>
+
+<tg-emoji emoji-id="5231432847004316363">📪</tg-emoji><b>Feedback</b>
+<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@FB_AXE</b>
 
 <tg-emoji emoji-id="5233469215553400739">⚠️</tg-emoji><b>Администрация AXE TEAM никогда не пишет первой</b>`;
 
