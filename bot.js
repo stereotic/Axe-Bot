@@ -162,6 +162,7 @@ function savePhotoCache() {
 }
 
 const photoFileIdCache = loadPhotoCache();
+const MENU_VIDEO_DIMENSIONS = { width: 2560, height: 1440 };
 
 function videoCacheKey(videoPath) {
   const { size, mtimeMs } = fs.statSync(videoPath);
@@ -189,6 +190,7 @@ async function sendMenuVideo(chatId, videoPath, extra = {}) {
   const cacheKey = videoCacheKey(videoPath);
   const cachedFileId = photoFileIdCache.get(cacheKey);
   const sent = await bot.sendVideo(chatId, cachedFileId || videoPath, {
+    ...MENU_VIDEO_DIMENSIONS,
     supports_streaming: true,
     ...extra
   });
@@ -892,6 +894,7 @@ function replaceMenuMessage(chatId, messageId, opts) {
           media: fileId || 'attach://' + opts.videoPath,
           caption: opts.caption,
           parse_mode: opts.parse_mode,
+          ...MENU_VIDEO_DIMENSIONS,
           supports_streaming: true
         },
         {
