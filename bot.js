@@ -180,6 +180,19 @@ async function sendMenuPhoto(chatId, imagePath, extra = {}) {
   return sent;
 }
 
+async function sendMenuVideo(chatId, videoPath, extra = {}) {
+  const cachedFileId = photoFileIdCache.get(videoPath);
+  const sent = await bot.sendVideo(chatId, cachedFileId || videoPath, {
+    supports_streaming: true,
+    ...extra
+  });
+  if (!cachedFileId && sent?.video?.file_id) {
+    photoFileIdCache.set(videoPath, sent.video.file_id);
+    savePhotoCache();
+  }
+  return sent;
+}
+
 // Подключаем обработчики системы реквизитов
 setupCardHandlers(bot, adminIds, GENERAL_CHAT_ID, ACCOUNTING_CHAT_ID, CASH_CHANNEL_ID);
 setupCardViewHandlers(bot);
@@ -843,6 +856,13 @@ function finalizeUserApproval(userId, callback) {
 // падаем на старое поведение: отправить новый экран и удалить прежний.
 function replaceMenuMessage(chatId, messageId, opts) {
   const renderNew = () => {
+    if (opts.type === 'video') {
+      return sendMenuVideo(chatId, opts.videoPath, {
+        caption: opts.caption,
+        parse_mode: opts.parse_mode,
+        reply_markup: opts.reply_markup
+      });
+    }
     if (opts.type === 'photo') {
       return sendMenuPhoto(chatId, opts.imagePath, {
         caption: opts.caption,
@@ -857,6 +877,29 @@ function replaceMenuMessage(chatId, messageId, opts) {
   };
 
   const editInPlace = () => {
+    if (opts.type === 'video') {
+      const fileId = photoFileIdCache.get(opts.videoPath);
+      return bot.editMessageMedia(
+        {
+          type: 'video',
+          media: fileId || 'attach://' + opts.videoPath,
+          caption: opts.caption,
+          parse_mode: opts.parse_mode,
+          supports_streaming: true
+        },
+        {
+          chat_id: chatId,
+          message_id: messageId,
+          reply_markup: opts.reply_markup
+        }
+      ).then((sent) => {
+        if (!fileId && sent?.video?.file_id) {
+          photoFileIdCache.set(opts.videoPath, sent.video.file_id);
+          savePhotoCache();
+        }
+        return sent;
+      });
+    }
     if (opts.type === 'photo') {
       const fileId = photoFileIdCache.get(opts.imagePath);
       // file_id в кэше — пересылка без загрузки. Кэш холодный (после рестарта) —
@@ -1208,9 +1251,18 @@ async function handleProtectedCallback(query, data, chatId, userId) {
 
     case 'card':
       bot.answerCallbackQuery(query.id);
+      const bookmakerVideoPath = path.join(__dirname, 'videos', 'bookmaker.mp4');
       const bookmakerImagePath = path.join(__dirname, 'images', 'bookmaker.jpg');
 
-if (fs.existsSync(bookmakerImagePath)) {
+      if (fs.existsSync(bookmakerVideoPath)) {
+        replaceMenuMessage(chatId, messageId, {
+          type: 'video',
+          videoPath: bookmakerVideoPath,
+          caption: BOOKMAKER_INFO,
+          reply_markup: keyboards.bookmaker,
+          parse_mode: 'HTML'
+        });
+      } else if (fs.existsSync(bookmakerImagePath)) {
         replaceMenuMessage(chatId, messageId, {
           type: 'photo',
           imagePath: bookmakerImagePath,
@@ -1230,12 +1282,21 @@ if (fs.existsSync(bookmakerImagePath)) {
 
     case 'work':
       bot.answerCallbackQuery(query.id);
+      const exchangeVideoPath = path.join(__dirname, 'videos', 'exchange.mp4');
       const exchangeImagePath = path.join(__dirname, 'images', 'exchange.jpg');
       const workImagePath = fs.existsSync(exchangeImagePath)
         ? exchangeImagePath
         : path.join(__dirname, 'images', 'work.jpg');
 
-      if (fs.existsSync(workImagePath)) {
+      if (fs.existsSync(exchangeVideoPath)) {
+        replaceMenuMessage(chatId, messageId, {
+          type: 'video',
+          videoPath: exchangeVideoPath,
+          caption: WORK_INFO,
+          reply_markup: keyboards.work,
+          parse_mode: 'HTML'
+        });
+      } else if (fs.existsSync(workImagePath)) {
         replaceMenuMessage(chatId, messageId, {
           type: 'photo',
           imagePath: workImagePath,
