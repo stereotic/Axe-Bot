@@ -855,6 +855,18 @@ function finalizeUserApproval(userId, callback) {
 // Если редактирование не вышло (фото↔текст, нет кэшированного file_id и т.п.) —
 // падаем на старое поведение: отправить новый экран и удалить прежний.
 function replaceMenuMessage(chatId, messageId, opts) {
+  const fallbackToPhoto = () => {
+    if (opts.type !== 'video' || !opts.fallbackImagePath || !fs.existsSync(opts.fallbackImagePath)) {
+      return null;
+    }
+    return replaceMenuMessage(chatId, messageId, {
+      type: 'photo',
+      imagePath: opts.fallbackImagePath,
+      caption: opts.caption,
+      parse_mode: opts.parse_mode,
+      reply_markup: opts.reply_markup
+    });
+  };
   const renderNew = () => {
     if (opts.type === 'video') {
       return sendMenuVideo(chatId, opts.videoPath, {
@@ -930,10 +942,15 @@ function replaceMenuMessage(chatId, messageId, opts) {
   return retryTelegramTls(editInPlace)
     .catch((err) => {
       console.error(`editMenu failed for ${chatId}, fallback to resend:`, telegramErrorSummary(err));
+      if (opts.type === 'video' && /ECONNRESET|ETIMEDOUT|TLS|socket/i.test(String(err?.message || ''))) {
+        return fallbackToPhoto();
+      }
       return retryTelegramTls(renderNew).then(() => bot.deleteMessage(chatId, messageId).catch(() => {}));
     })
     .catch((err) => {
       console.error(`replaceMenuMessage failed for ${chatId}:`, telegramErrorSummary(err));
+      const photoFallback = fallbackToPhoto();
+      if (photoFallback) return photoFallback;
       return bot.sendMessage(chatId, '❌ Не удалось открыть раздел. Попробуйте ещё раз.').catch(() => {});
     });
 }
@@ -1258,6 +1275,7 @@ async function handleProtectedCallback(query, data, chatId, userId) {
         replaceMenuMessage(chatId, messageId, {
           type: 'video',
           videoPath: bookmakerVideoPath,
+          fallbackImagePath: bookmakerImagePath,
           caption: BOOKMAKER_INFO,
           reply_markup: keyboards.bookmaker,
           parse_mode: 'HTML'
@@ -1292,6 +1310,7 @@ async function handleProtectedCallback(query, data, chatId, userId) {
         replaceMenuMessage(chatId, messageId, {
           type: 'video',
           videoPath: exchangeVideoPath,
+          fallbackImagePath: workImagePath,
           caption: WORK_INFO,
           reply_markup: keyboards.work,
           parse_mode: 'HTML'
