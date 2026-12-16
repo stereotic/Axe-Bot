@@ -31,7 +31,7 @@ ${emoji('5231086883093654240', '🔹')} <b>[9-21] @Aether_AXE</b>
 <b>${emoji('5231240179066382143', '📖')} Мануал</b>
 ${emoji('5231086883093654240', '🔹')} <a href="https://telegra.ph/Bukmeker-11-09"><b>Букмекер</b></a> ← Читать
 
-${emoji('5233469215553400739', '⚠️')}<b>WORK-Панель открывается в формате WEB и MiniApp</b>`;
+${emoji('5233469215553400739', '⚠️')}<b>РЕФ-ССЫЛКА в WORK панели</b>`;
 
 const exchange = `<b>${emoji('5231320868616972779', '📋')} Сервис · Биржа WEB</b> <i>(TRADE, NFT, Акции, Exchange)</i>
 
@@ -48,7 +48,7 @@ ${emoji('5231086883093654240', '🔹')} <b>[9-21] @arach_axe</b>
 <b>${emoji('5231240179066382143', '📖')} Мануал</b>
 ${emoji('5231086883093654240', '🔹')} <a href="https://telegra.ph/Birzha-11-11-4"><b>Биржа</b></a> ← Читать
 
-${emoji('5233469215553400739', '⚠️')}<b>WORK-Панель открывается в формате WEB и MiniApp</b>`;
+${emoji('5233469215553400739', '⚠️')}<b>РЕФ-ССЫЛКА в WORK панели</b>`;
 
 function profile(user, topPosition, status, { includeWallet = true } = {}) {
   const methods = { cryptobot: 'CryptoBot', xrocket: 'XRocet', trc20: 'TRC20', bep20: 'BEP20' };
