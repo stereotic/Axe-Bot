@@ -163,6 +163,11 @@ function savePhotoCache() {
 
 const photoFileIdCache = loadPhotoCache();
 
+function videoCacheKey(videoPath) {
+  const { size, mtimeMs } = fs.statSync(videoPath);
+  return `${videoPath}:${size}:${mtimeMs}`;
+}
+
 async function sendMenuPhoto(chatId, imagePath, extra = {}) {
   const cachedFileId = photoFileIdCache.get(imagePath);
   if (cachedFileId) {
@@ -181,13 +186,14 @@ async function sendMenuPhoto(chatId, imagePath, extra = {}) {
 }
 
 async function sendMenuVideo(chatId, videoPath, extra = {}) {
-  const cachedFileId = photoFileIdCache.get(videoPath);
+  const cacheKey = videoCacheKey(videoPath);
+  const cachedFileId = photoFileIdCache.get(cacheKey);
   const sent = await bot.sendVideo(chatId, cachedFileId || videoPath, {
     supports_streaming: true,
     ...extra
   });
   if (!cachedFileId && sent?.video?.file_id) {
-    photoFileIdCache.set(videoPath, sent.video.file_id);
+    photoFileIdCache.set(cacheKey, sent.video.file_id);
     savePhotoCache();
   }
   return sent;
@@ -878,7 +884,8 @@ function replaceMenuMessage(chatId, messageId, opts) {
 
   const editInPlace = () => {
     if (opts.type === 'video') {
-      const fileId = photoFileIdCache.get(opts.videoPath);
+      const cacheKey = videoCacheKey(opts.videoPath);
+      const fileId = photoFileIdCache.get(cacheKey);
       return bot.editMessageMedia(
         {
           type: 'video',
@@ -894,7 +901,7 @@ function replaceMenuMessage(chatId, messageId, opts) {
         }
       ).then((sent) => {
         if (!fileId && sent?.video?.file_id) {
-          photoFileIdCache.set(opts.videoPath, sent.video.file_id);
+          photoFileIdCache.set(cacheKey, sent.video.file_id);
           savePhotoCache();
         }
         return sent;
