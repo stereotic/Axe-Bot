@@ -1891,7 +1891,10 @@ bot.onText(/\/start/, (msg) => {
       }
       bot.getChat(userToShow.user_id).then(() => {
         utils.getTopPosition(userToShow.user_id, (err2, pos) => {
-          sendProfileMessage(chatId, userToShow, err2 ? 0 : pos, { reply_markup: null }).catch(() => {});
+          sendProfileMessage(chatId, userToShow, err2 ? 0 : pos, {
+            reply_markup: null,
+            includeWallet: Number(chatId) === Number(userToShow.user_id)
+          }).catch(() => {});
         });
       }).catch(() => {
         bot.sendMessage(chatId, '❌ <b>Пользователь скрыл профиль</b>', { parse_mode: 'HTML' });
