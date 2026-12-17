@@ -1071,6 +1071,20 @@ function transferProfileData(sourceUserId, targetUserId, chatId) {
 }
 
 // Функция обработки защищенных callback'ов
+function curatorDbGet(sql, params) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => err ? reject(err) : resolve(row));
+  });
+}
+
+function curatorDbRun(sql, params) {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function(err) {
+      err ? reject(err) : resolve({ changes: this.changes, lastID: this.lastID });
+    });
+  });
+}
+
 async function handleProtectedCallback(query, data, chatId, userId) {
   const messageId = query.message.message_id;
   const hasPhoto = query.message.photo ? true : false;
@@ -1160,6 +1174,15 @@ async function handleProtectedCallback(query, data, chatId, userId) {
           console.error('Error assigning mentor:', err);
           return;
         }
+
+        db.run(
+          `UPDATE curator_detach_requests SET status = 'stale', decided_at = CURRENT_TIMESTAMP
+           WHERE student_id = ? AND status = 'pending'`,
+          [userId],
+          (requestErr) => {
+            if (requestErr) console.error('Error clearing old curator detach request:', requestErr);
+          }
+        );
 
         // Баг 3 исправлен: отправляем в личку пользователю (userId), а не в текущий чат (chatId)
         bot.sendMessage(userId, `✅ Вы успешно закрепились за куратором @${mentor.username}!`).catch(err => {
@@ -1687,55 +1710,64 @@ async function handleProtectedCallback(query, data, chatId, userId) {
       });
       break;
 
-    case 'detach_curator':
-      db.get('SELECT curator, profile_hidden FROM users WHERE user_id = ?', [userId], (err, user) => {
-        if (err) {
-          bot.answerCallbackQuery(query.id, { text: '❌ Ошибка', show_alert: true });
-          return;
+    case 'detach_curator': {
+      await bot.answerCallbackQuery(query.id).catch(() => {});
+      try {
+        const user = await curatorDbGet(
+          'SELECT curator, username FROM users WHERE user_id = ?', [userId]
+        );
+        if (!user?.curator) {
+          await bot.sendMessage(chatId, '❌ Вы не закреплены за куратором.');
+          break;
         }
-
-        if (!user || !user.curator) {
-          bot.answerCallbackQuery(query.id, { text: '❌ Вы не закреплены за куратором', show_alert: true });
-          return;
+        const mentor = getMentorByUsername(user.curator);
+        const mentorChatId = mentor && await new Promise((resolve) => resolveMentorChatId(db, mentor, resolve));
+        if (!mentorChatId) {
+          await bot.sendMessage(chatId, '❌ Не удалось найти куратора. Обратитесь к администрации.');
+          break;
         }
-
-        const curatorName = user.curator;
-        const mentor = getMentorByUsername(curatorName);
-
-        db.run('UPDATE users SET curator = NULL, percent = NULL WHERE user_id = ?', [userId], (updErr) => {
-          if (updErr) {
-            bot.answerCallbackQuery(query.id, { text: '❌ Ошибка отвязки', show_alert: true });
-            console.error('Error detaching curator:', updErr);
-            return;
-          }
-
-          bot.answerCallbackQuery(query.id, { text: '✅ Вы отвязались от куратора', show_alert: true });
-
-          // Обновляем клавиатуру настроек — кнопка отвязки исчезает
-          bot.editMessageReplyMarkup(keyboards.profile_settings(user.profile_hidden, null), {
-            chat_id: chatId,
-            message_id: messageId
-          }).catch(() => {});
-
-          // Уведомляем куратора, что ученик отвязался
-          if (mentor) {
-            db.get('SELECT username, name FROM users WHERE user_id = ?', [userId], (err, student) => {
-              const username = student && student.username ? `@${student.username}` : `ID: ${userId}`;
-              resolveMentorChatId(db, mentor, (mentorChatId) => {
-                if (!mentorChatId) return;
-                bot.sendMessage(
-                  mentorChatId,
-                  `🟥Ученик отвязался от куратора: ${username}`,
-                  { parse_mode: 'HTML' }
-                ).catch(err => {
-                  console.error('Error sending to mentor:', err);
-                });
-              });
-            });
-          }
-        });
-      });
+        await curatorDbRun(
+          `UPDATE curator_detach_requests SET status = 'stale', decided_at = CURRENT_TIMESTAMP
+           WHERE student_id = ? AND status = 'pending' AND (mentor_id != ? OR curator != ?)`,
+          [userId, mentorChatId, user.curator]
+        );
+        const pending = await curatorDbGet(
+          `SELECT id FROM curator_detach_requests
+           WHERE student_id = ? AND status IN ('pending', 'processing')`,
+          [userId]
+        );
+        if (pending) {
+          await bot.sendMessage(chatId, 'Заявка на отвяз уже отправлена куратору.');
+          break;
+        }
+        const created = await curatorDbRun(
+          `INSERT INTO curator_detach_requests
+           (student_id, mentor_id, curator, origin_chat_id, origin_message_id)
+           VALUES (?, ?, ?, ?, ?)`,
+          [userId, mentorChatId, user.curator, chatId, messageId]
+        );
+        const studentLabel = user.username ? `@${user.username}` : `ID ${userId}`;
+        try {
+          await bot.sendMessage(mentorChatId, `Воркер ${studentLabel} хочет отвязаться от куратора. Согласны?`, {
+            reply_markup: { inline_keyboard: [[
+              { text: 'Согласен', callback_data: `curator_detach_approve_${created.lastID}` },
+              { text: 'Отказ', callback_data: `curator_detach_reject_${created.lastID}` }
+            ]] }
+          });
+        } catch (sendErr) {
+          await curatorDbRun(
+            `UPDATE curator_detach_requests SET status = 'delivery_failed' WHERE id = ?`,
+            [created.lastID]
+          );
+          throw sendErr;
+        }
+        await bot.sendMessage(chatId, 'Заявка на отвяз отправлена куратору.');
+      } catch (err) {
+        console.error('Curator detach request failed:', err);
+        bot.sendMessage(chatId, '❌ Не удалось отправить заявку куратору. Попробуйте позже.').catch(() => {});
+      }
       break;
+    }
 
     case 'transfer_profile':
       bot.answerCallbackQuery(query.id);
@@ -2632,6 +2664,96 @@ bot.on('callback_query', perf.wrap('callback_handler', async (query) => {
     return;
   }
 
+  const curatorDetachDecision = data.match(/^curator_detach_(approve|reject)_(\d+)$/);
+  if (curatorDetachDecision) {
+    const [, action, requestIdText] = curatorDetachDecision;
+    const requestId = Number(requestIdText);
+    try {
+      const request = await curatorDbGet(
+        'SELECT * FROM curator_detach_requests WHERE id = ?', [requestId]
+      );
+      const mentor = getMentorByUser(userId, username);
+      if (!request || Number(request.mentor_id) !== userId ||
+          !mentor || !isMentorUsername(mentor, request.curator) || chatId !== userId) {
+        await bot.answerCallbackQuery(query.id, { text: '❌ Это решение доступно только куратору.', show_alert: true });
+        return;
+      }
+      if (request.status !== 'pending') {
+        await bot.answerCallbackQuery(query.id, { text: 'Заявка уже обработана.', show_alert: true });
+        return;
+      }
+      const student = await curatorDbGet(
+        'SELECT curator, profile_hidden FROM users WHERE user_id = ?', [request.student_id]
+      );
+      if (!student || student.curator !== request.curator) {
+        await curatorDbRun(
+          `UPDATE curator_detach_requests SET status = 'stale', decided_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'pending'`, [requestId]
+        );
+        await bot.answerCallbackQuery(query.id, { text: 'Привязка воркера уже изменилась.', show_alert: true });
+        return;
+      }
+      const claimed = await curatorDbRun(
+        `UPDATE curator_detach_requests SET status = 'processing'
+         WHERE id = ? AND status = 'pending'`, [requestId]
+      );
+      if (!claimed.changes) {
+        await bot.answerCallbackQuery(query.id, { text: 'Заявка уже обработана.', show_alert: true });
+        return;
+      }
+      if (action === 'approve') {
+        let detached;
+        try {
+          detached = await curatorDbRun(
+            'UPDATE users SET curator = NULL, percent = NULL WHERE user_id = ? AND curator = ?',
+            [request.student_id, request.curator]
+          );
+        } catch (updateErr) {
+          await curatorDbRun(
+            `UPDATE curator_detach_requests SET status = 'pending' WHERE id = ? AND status = 'processing'`,
+            [requestId]
+          );
+          throw updateErr;
+        }
+        await curatorDbRun(
+          `UPDATE curator_detach_requests SET status = ?, decided_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'processing'`,
+          [detached.changes ? 'approved' : 'stale', requestId]
+        );
+        if (!detached.changes) {
+          await bot.answerCallbackQuery(query.id, { text: 'Привязка воркера уже изменилась.', show_alert: true });
+          return;
+        }
+        bot.editMessageReplyMarkup(keyboards.profile_settings(student.profile_hidden, null), {
+          chat_id: request.origin_chat_id,
+          message_id: request.origin_message_id
+        }).catch(() => {});
+        bot.sendMessage(request.student_id, '✅ Куратор согласовал отвязку. Вы отвязаны от куратора.').catch((err) => {
+          console.error('Error notifying worker about curator detach approval:', err);
+        });
+      } else {
+        await curatorDbRun(
+          `UPDATE curator_detach_requests SET status = 'rejected', decided_at = CURRENT_TIMESTAMP
+           WHERE id = ? AND status = 'processing'`, [requestId]
+        );
+        bot.sendMessage(request.student_id, '❌ Куратор отклонил заявку на отвязку.').catch((err) => {
+          console.error('Error notifying worker about curator detach rejection:', err);
+        });
+      }
+      await bot.answerCallbackQuery(query.id, {
+        text: action === 'approve' ? '✅ Воркер отвязан.' : 'Заявка отклонена.'
+      });
+      bot.editMessageText(
+        `${query.message.text || 'Заявка на отвязку'}\n\n${action === 'approve' ? '✅ Согласовано' : '❌ Отказано'}`,
+        { chat_id: chatId, message_id: query.message.message_id, reply_markup: { inline_keyboard: [] } }
+      ).catch(() => {});
+    } catch (err) {
+      console.error('Curator detach decision failed:', err);
+      bot.answerCallbackQuery(query.id, { text: '❌ Не удалось обработать заявку.', show_alert: true }).catch(() => {});
+    }
+    return;
+  }
+
   // Уведомление воркеру о профите и прогрессе АХЕ PASS
   const formatXp = (xp) => String(Math.round(xp * 100) / 100).replace('.', ',');
 
@@ -2996,14 +3118,27 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
         return;
       }
 
-      db.run('UPDATE users SET curator = NULL, percent = NULL WHERE user_id = ?', [studentUserId], (updErr) => {
-        if (updErr) console.error('Error detaching student:', updErr);
-        bot.answerCallbackQuery(query.id, { text: '✅ Ученик отвязан', show_alert: true });
+      db.run('UPDATE users SET curator = NULL, percent = NULL WHERE user_id = ? AND curator = ?',
+        [studentUserId, row.curator], function(updErr) {
+          if (updErr || !this.changes) {
+            if (updErr) console.error('Error detaching student:', updErr);
+            bot.answerCallbackQuery(query.id, { text: '❌ Не удалось отвязать ученика', show_alert: true });
+            return;
+          }
+          db.run(
+            `UPDATE curator_detach_requests SET status = 'stale', decided_at = CURRENT_TIMESTAMP
+             WHERE student_id = ? AND status = 'pending'`,
+            [studentUserId],
+            (requestErr) => {
+              if (requestErr) console.error('Error clearing curator detach request:', requestErr);
+            }
+          );
+          bot.answerCallbackQuery(query.id, { text: '✅ Ученик отвязан', show_alert: true });
 
-        // Перерисовываем список живьём из БД — отвязанный ученик больше не отображается
-        renderCurMessage(chatId, mentor, query.message.message_id).catch((e) => {
-          console.error('cur_refresh after detach failed:', e);
-        });
+          // Перерисовываем список живьём из БД — отвязанный ученик больше не отображается
+          renderCurMessage(chatId, mentor, query.message.message_id).catch((e) => {
+            console.error('cur_refresh after detach failed:', e);
+          });
       });
     });
     return;

@@ -32,6 +32,20 @@ db.serialize(() => {
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
+  db.run(`CREATE TABLE IF NOT EXISTS curator_detach_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER NOT NULL,
+    mentor_id INTEGER NOT NULL,
+    curator TEXT NOT NULL,
+    origin_chat_id INTEGER,
+    origin_message_id INTEGER,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    decided_at DATETIME
+  )`);
+  db.run(`CREATE UNIQUE INDEX IF NOT EXISTS curator_detach_one_pending
+    ON curator_detach_requests(student_id) WHERE status IN ('pending', 'processing')`);
+
   // Добавляем недостающие колонки если их нет
   db.run(`ALTER TABLE users ADD COLUMN profit_count INTEGER DEFAULT 0`, (err) => {
     if (err && !err.message.includes('duplicate column name')) {
