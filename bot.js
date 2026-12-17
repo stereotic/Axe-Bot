@@ -2785,9 +2785,39 @@ bot.on('callback_query', perf.wrap('callback_handler', async (query) => {
 
       bot.answerCallbackQuery(query.id);
 
+      const showCombinedKeyboard = () => {
+        if (profit._menuPending || profit._menuShown) return;
+        profit._menuPending = true;
+        const combinedText = `<b>📊 БУХГАЛТЕРИЯ:</b>\n${utils.buildAccountingText(profit)}
+
+━━━━━━━━━━━━━━━━━━━━
+
+<b>🌸 КАССА/ЧАТ:</b>\n${buildPublicText(profit)}`;
+        const combinedKeyboard = {
+          inline_keyboard: [
+            [{ text: 'Отправить в бухгалтерию', callback_data: `send_accounting_${profitId}` }],
+            [{ text: 'Отправить в кассу/чат', callback_data: `send_public_${profitId}` }],
+            [{ text: 'Отправить везде', callback_data: `send_all_${profitId}` }]
+          ]
+        };
+
+        retryTelegramTls(() => bot.sendMessage(chatId, combinedText, {
+          parse_mode: 'HTML', reply_markup: combinedKeyboard
+        })).then(() => {
+          profit._menuPending = false;
+          profit._menuShown = true;
+          bot.deleteMessage(chatId, query.message.message_id).catch(() => {});
+        }).catch((err) => {
+          profit._menuPending = false;
+          console.error('Error sending profit action menu:', err);
+          bot.sendMessage(chatId, '❌ Не удалось показать опции публикации профита. Нажмите «Отправить» ещё раз.').catch(() => {});
+        });
+      };
+
       // Idempotency: профит сохраняется в БД ровно один раз, даже если
       // кнопку нажали повторно (двойной клик, ретрай Telegram).
       if (profit._saved) {
+        if (profit._saveCompleted && !profit._menuShown) showCombinedKeyboard();
         return;
       }
       profit._saved = true;
@@ -2797,9 +2827,11 @@ bot.on('callback_query', perf.wrap('callback_handler', async (query) => {
           [targetUserId, profit.amount, profit.workerPayout, profit.direction],
           function(err) {
             if (err) {
+              profit._saved = false;
               console.error('Error saving profit:', err);
               return;
             }
+            profit._saveCompleted = true;
             if (onSaved) onSaved();
 
             const dbProfitId = this.lastID;
@@ -2890,32 +2922,6 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
         );
       };
 
-      const showCombinedKeyboard = () => {
-        let combinedText = `<b>📊 БУХГАЛТЕРИЯ:</b>\n${utils.buildAccountingText(profit)}
-
-━━━━━━━━━━━━━━━━━━━━
-
-<b>🌸 КАССА/ЧАТ:</b>\n${buildPublicText(profit)}`;
-
-        const combinedKeyboard = {
-          inline_keyboard: [
-            [{ text: 'Отправить в бухгалтерию', callback_data: `send_accounting_${profitId}` }],
-            [{ text: 'Отправить в кассу/чат', callback_data: `send_public_${profitId}` }],
-            [{ text: 'Отправить везде', callback_data: `send_all_${profitId}` }]
-          ]
-        };
-
-        bot.sendMessage(chatId, combinedText, { parse_mode: 'HTML', reply_markup: combinedKeyboard })
-          .then(() => {
-            bot.deleteMessage(chatId, query.message.message_id).catch(() => {});
-          })
-          .catch((err) => {
-            console.error('Error sending profit action menu:', err);
-            bot.answerCallbackQuery(query.id, { text: '❌ Не удалось показать опции публикации профита, попробуйте снова.' });
-            bot.sendMessage(chatId, '❌ Не удалось показать опции публикации профита, попробуйте снова.').catch(() => {});
-          });
-      };
-
       if (profit.isRegistered && profit.userId !== 0) {
         saveProfitAndUpdateUser(profit.userId, showCombinedKeyboard);
       } else {
@@ -2929,6 +2935,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
           } else {
             utils.generateWorkerNumber((err, workerNumber) => {
               if (err) {
+                profit._saved = false;
                 console.error('Error generating worker number:', err);
                 return;
               }
@@ -2939,6 +2946,7 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
                 [newUserId, profit.username, profit.name, workerNumber],
                 function(err) {
                   if (err) {
+                    profit._saved = false;
                     console.error('Error creating user:', err);
                     return;
                   }
