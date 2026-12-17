@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 // Сначала просто ищем и показываем
 db.all("SELECT user_id, name, username, total_earned, profit_count FROM users WHERE LOWER(name) LIKE '%worker419%' OR LOWER(name) = '#test' OR LOWER(username) = 'test'", (err, rows) => {

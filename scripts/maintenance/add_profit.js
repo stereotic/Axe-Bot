@@ -1,5 +1,5 @@
-const db = require('./database');
-const battlepass = require('./battlepass');
+const db = require('../../database');
+const battlepass = require('../../battlepass');
 
 const args = process.argv.slice(2);
 if (args.length < 2) {

@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const needed = 115;
 const now = new Date();

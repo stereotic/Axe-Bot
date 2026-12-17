@@ -1,5 +1,5 @@
 const fs = require('fs');
-const db = require('./database');
+const db = require('../../database');
 
 const FILE = './profit_list.txt';
 

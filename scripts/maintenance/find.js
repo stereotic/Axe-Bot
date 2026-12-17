@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const search = process.argv[2];
 if (!search) {

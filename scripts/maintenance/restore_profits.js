@@ -1,6 +1,6 @@
 require('dotenv').config();
-const db = require('./database');
-const utils = require('./utils');
+const db = require('../../database');
+const utils = require('../../utils');
 
 const USER_PROFITS = {
   'Ебырь': 381468,

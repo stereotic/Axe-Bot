@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const userId = 6383039210;
 const count = 91;

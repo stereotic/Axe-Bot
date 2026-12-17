@@ -6,8 +6,8 @@
 //   node recalc_battlepass_xp.js --from-earned EBYKAK666:0.2 AlekseyAdmin01:0.5
 // Диагностика без записи:
 //   node recalc_battlepass_xp.js --diag [username|user_id ...]
-const db = require('./database');
-const battlepass = require('./battlepass');
+const db = require('../../database');
+const battlepass = require('../../battlepass');
 
 const args = process.argv.slice(2);
 const DIAG = args.includes('--diag');

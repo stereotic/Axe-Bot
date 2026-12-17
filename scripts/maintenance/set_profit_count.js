@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const updates = [
   ['#Ебырь', 20],

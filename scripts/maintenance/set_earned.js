@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const args = process.argv.slice(2);
 if (args.length < 2) {

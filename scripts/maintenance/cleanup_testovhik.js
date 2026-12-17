@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 const targetUserId = 7397120996;
 
 db.run("DELETE FROM profit_shares WHERE profit_id IN (SELECT id FROM profits WHERE user_id = ?)", [targetUserId], () => {

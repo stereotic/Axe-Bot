@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const twoDaysAgo = new Date();
 twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);

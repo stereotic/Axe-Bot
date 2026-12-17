@@ -1,4 +1,4 @@
-const db = require('./database');
+const db = require('../../database');
 
 const targets = process.argv.slice(2);
 

@@ -1,5 +1,5 @@
 require('dotenv').config();
-const db = require('./database');
+const db = require('../../database');
 
 console.log('Обновляю всех существующих пользователей...');
 
