@@ -5,7 +5,7 @@ const mentors = [
     username: 'arach_axe',
     aliases: ['Arachnophobia_AXE'],
     userId: 8247581610,
-    banner: 'mentor_alprazalam.jpg',
+    banner: 'mentor_arach_blat.jpg',
     service: 'Биржа, Букмекер',
     hiredAt: '05.08.2026',
     percent: 20,
