@@ -124,7 +124,11 @@
       box-shadow: 0 6px 18px rgba(214, 0, 182, 0.24);
     }
 
-    .hero-grid { display: grid; grid-template-columns: 1.38fr 0.92fr; gap: 16px; align-items: stretch; }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.92fr); gap: 16px; align-items: stretch; }
+    .hero-grid > *, .milestones-row > *, .spot-slide > * { min-width: 0; }
+    .radar-card .next-name { white-space: normal; overflow-wrap: anywhere; }
+    .hp-top, .radar-head, .rate-foot, .navbar { flex-wrap: wrap; }
+    #heroPct { flex-shrink: 0; }
     .hero-card {
       position: relative; overflow: hidden; border-radius: 28px; padding: 26px 28px; color: #fff;
       background:
