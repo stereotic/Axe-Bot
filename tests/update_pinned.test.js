@@ -4,18 +4,22 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 
-function fixture() {
+function fixture(store = new Map()) {
   const state = { total: 1000, daily: 100, worker: 100, edits: [], writes: [] };
+  state.now = Date.parse('2026-12-19T20:59:59Z');
   const db = {
     get(sql, params, cb) {
+      if (params[0]?.startsWith?.('daily_pin:')) return cb(null, store.get(params[0]));
+      if (sql.includes('daily_total')) state.bounds = Array.from(params);
       if (sql.includes('FROM stats')) return cb(null, params[0] === 'usd_rate' ? { value: '92' } : { value: '863' });
       if (sql.includes('daily_total')) return cb(null, { daily_total: state.daily });
       if (sql.includes('GROUP BY')) return cb(null, state.worker ? { user_id: 42, name: '<Worker>', total_earned: state.worker } : undefined);
       cb(null, { total: state.total });
     },
-    run(sql, params, cb) { state.writes.push(params); cb(null); }
+    run(sql, params, cb) { store.set(params[0], { value: params[1] }); state.writes.push(params); cb(null); }
   };
   const context = {
+    Date: class extends Date { static now() { return state.now; } },
     module: { exports: {} }, console: { log() {}, warn() {}, error() {} },
     __dirname: path.join(__dirname, '..'),
     process: { env: { GENERAL_CHAT_ID: '-1005994593887', PINNED_MESSAGE_ID: '118', BOT_USERNAME: 'Main_AXExBOT' } },
@@ -48,7 +52,33 @@ test('new chat edits message 118, recalculates totals and top, then resets daily
   await s.update(s.bot);
   assert.match(s.edits[2].text, /Касса за сутки -<\/b> 0₽/);
   assert.doesNotMatch(s.edits[2].text, /profile_42/);
-  assert.equal(s.writes.length, 0);
+  assert.equal(s.writes.length, 1);
+});
+
+test('Moscow midnight rotates once and resumes failed pin after restart', async () => {
+  const store = new Map();
+  const s = fixture(store);
+  await s.update(s.bot);
+  s.now += 1000;
+  s.daily = 0;
+  const calls = [];
+  s.bot.sendMessage = async (_, text) => {
+    calls.push('send');
+    assert.match(text, /Касса за сутки -<\/b> 0₽/);
+    return { message_id: 555 };
+  };
+  s.bot.pinChatMessage = async () => { throw Error('offline'); };
+  s.bot.unpinChatMessage = async () => calls.push('unexpected');
+  await Promise.all([s.update(s.bot), s.update(s.bot)]);
+  assert.deepEqual(s.bounds, ['2026-12-19 21:00:00', '2026-12-20 21:00:00']);
+  const restarted = fixture(store);
+  restarted.now = s.now;
+  restarted.bot.pinChatMessage = async (_, id) => calls.push('pin ' + id);
+  restarted.bot.unpinChatMessage = async (_, options) => calls.push('unpin ' + options.message_id);
+  await restarted.update(restarted.bot);
+  await restarted.update(restarted.bot);
+  assert.deepEqual(calls, ['send', 'pin 555', 'unpin 118']);
+  assert.equal(restarted.edits.at(-1).options.message_id, 555);
 });
 
 test('concurrent refreshes share one request and preserve premium emoji markup', async () => {

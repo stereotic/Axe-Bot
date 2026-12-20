@@ -115,10 +115,13 @@ async function getUsdRate() {
   }
 }
 
-async function getDailyStats() {
-  const now = new Date();
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+function moscowDay() {
+  return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+}
+
+async function getDailyStats(day) {
+  const dayStart = new Date(day + 'T00:00:00+03:00');
+  const dayEnd = new Date(dayStart.getTime() + 86400000);
   const startStr = dayStart.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
   const endStr = dayEnd.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
 
@@ -149,12 +152,12 @@ async function getDailyStats() {
 const EXCLUDED_NAMES = ['#sss', '#Testovhik', '#тестик', 'тестик', '#testovhik', 'testovhik'];
 const EXCLUDED_USERNAMES = ['sss'];
 
-async function createPinnedMessageText() {
+async function createPinnedMessageText(day = moscowDay()) {
   const excludedNameList = EXCLUDED_NAMES.map(n => `'${n.replace(/'/g, "''")}'`).join(',');
   const excludedUserList = EXCLUDED_USERNAMES.map(n => `'${n.replace(/'/g, "''")}'`).join(',');
   const balanceRow = await dbGet(`SELECT SUM(amount) as total FROM profits p JOIN users u ON p.user_id = u.user_id WHERE LOWER(TRIM(COALESCE(u.name, ''))) NOT IN (${excludedNameList}) AND LOWER(TRIM(COALESCE(u.username, ''))) NOT IN (${excludedUserList})`);
   const projectBalance = parseInt(balanceRow?.total || '0', 10);
-  const { dailyTotal, topWorker } = await getDailyStats();
+  const { dailyTotal, topWorker } = await getDailyStats(day);
 
   const usdRate = await getUsdRate();
   const botUsername = (process.env.BOT_USERNAME || 'Dezik_xBOT').replace(/^@/, '');
@@ -259,9 +262,25 @@ async function createPinnedMessage(bot, chatId, messageText) {
     }
   }
 
-  await savePinnedMessageId(sentMessage.message_id, chatId);
-  await bot.pinChatMessage(chatId, sentMessage.message_id, { disable_notification: true });
-  console.log('✅ Закрепленное сообщение создано, ID:', sentMessage.message_id);
+  return sentMessage.message_id;
+}
+
+async function finishRotation(bot, chatId, state, persist) {
+  if (state.pending) {
+    await bot.pinChatMessage(chatId, state.id, { disable_notification: true });
+    await savePinnedMessageId(state.id, chatId);
+    state.pending = false;
+    await persist(state);
+  }
+  if (state.old && state.old !== state.id) {
+    try {
+      await bot.unpinChatMessage(chatId, { message_id: state.old });
+    } catch (error) {
+      if (!/message to unpin not found|message is not pinned|message not found/i.test(error.message)) throw error;
+    }
+    delete state.old;
+    await persist(state);
+  }
 }
 
 function isCustomEmojiParseError(error) {
@@ -323,8 +342,23 @@ function updatePinnedMessage(bot, chatId = configuredChatId()) {
 async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
   try {
     if (!pinnedMessageIds.has(String(GENERAL_CHAT_ID))) await loadPinnedMessageId(GENERAL_CHAT_ID);
-    const messageText = await createPinnedMessageText();
-    const targetPinnedId = pinnedMessageIds.get(String(GENERAL_CHAT_ID)) || await findCurrentPinnedMessageId(bot, GENERAL_CHAT_ID);
+    const key = 'daily_pin:' + GENERAL_CHAT_ID;
+    const persist = state => dbRun('INSERT OR REPLACE INTO stats (key, value) VALUES (?, ?)', [key, JSON.stringify(state)]);
+    const row = await dbGet('SELECT value FROM stats WHERE key = ?', [key]);
+    const state = row && JSON.parse(row.value);
+    if (state) await finishRotation(bot, GENERAL_CHAT_ID, state, persist);
+    const day = moscowDay();
+    const messageText = await createPinnedMessageText(day);
+    const targetPinnedId = state?.id || pinnedMessageIds.get(String(GENERAL_CHAT_ID)) || await findCurrentPinnedMessageId(bot, GENERAL_CHAT_ID);
+    async function rotate(old) {
+      const id = await createPinnedMessage(bot, GENERAL_CHAT_ID, messageText);
+      const next = { day, id, old, pending: true };
+      await persist(next);
+      await finishRotation(bot, GENERAL_CHAT_ID, next, persist);
+      console.log('✅ Новый закреп за', day, id);
+    }
+    if (state && state.day !== day) return await rotate(state.id);
+    if (!state && targetPinnedId) await persist({ day, id: targetPinnedId });
 
     if (targetPinnedId) {
       try {
@@ -350,13 +384,14 @@ async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
     }
 
     const currentPinnedId = await findCurrentPinnedMessageId(bot, GENERAL_CHAT_ID);
-    if (currentPinnedId) {
+    if (currentPinnedId && currentPinnedId !== targetPinnedId) {
       await editPinnedMessage(bot, GENERAL_CHAT_ID, currentPinnedId, messageText);
+      await persist({ day, id: currentPinnedId });
       console.log('✅ Текущий закреп найден и обновлен:', currentPinnedId);
       return;
     }
 
-    await createPinnedMessage(bot, GENERAL_CHAT_ID, messageText);
+    await rotate(null);
   } catch (error) {
     console.error('❌ Критическая ошибка в updatePinnedMessage:', error);
   }
