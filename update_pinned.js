@@ -119,17 +119,28 @@ function moscowDay() {
   return new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
 }
 
-async function getDailyStats(day) {
+function dailyBounds(day = moscowDay()) {
   const dayStart = new Date(day + 'T00:00:00+03:00');
   const dayEnd = new Date(dayStart.getTime() + 86400000);
   const startStr = dayStart.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
   const endStr = dayEnd.toISOString().replace('T', ' ').replace(/\.\d+Z$/, '');
 
-  const dailyRow = await dbGet(`
+  return [startStr, endStr];
+}
+
+async function dailyBalance(bounds) {
+  const row = await dbGet(`
     SELECT COALESCE(SUM(p.amount), 0) AS daily_total
-    FROM profits p
+    FROM profits p JOIN users u ON u.user_id = p.user_id
     WHERE p.created_at >= ? AND p.created_at < ?
-  `, [startStr, endStr]);
+      AND ${topExclusionWhere('u')}
+  `, bounds);
+  return Number(row.daily_total);
+}
+
+async function getDailyStats(day) {
+  const [startStr, endStr] = dailyBounds(day);
+  const dailyTotal = await dailyBalance([startStr, endStr]);
 
   const topWorker = await dbGet(`
     SELECT u.user_id, u.username, u.name, SUM(p.amount) AS total_earned
@@ -144,7 +155,7 @@ async function getDailyStats(day) {
   `, [startStr, endStr]);
 
   return {
-    dailyTotal: Number(dailyRow?.daily_total || 0),
+    dailyTotal,
     topWorker
   };
 }
@@ -398,6 +409,8 @@ async function updatePinnedMessageInner(bot, GENERAL_CHAT_ID) {
 }
 
 module.exports = {
+  dailyBounds,
+  dailyBalance,
   loadPinnedMessageId,
   updatePinnedMessage,
   getUsdRate,

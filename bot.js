@@ -15,7 +15,7 @@ const path = require('path');
 const os = require('os');
 const profileBanner = require('./profile_banner');
 const messageTemplates = require('./message_templates');
-const { loadPinnedMessageId, updatePinnedMessage } = require('./update_pinned');
+const { loadPinnedMessageId, updatePinnedMessage, dailyBounds, dailyBalance } = require('./update_pinned');
 const { setupRassSystem, isRassEditing, cancelRassEdit } = require('./rass');
 const { startBattlePassServer } = require('./battlepass_server');
 const battlepass = require('./battlepass');
@@ -4426,11 +4426,8 @@ const buildTopContent = (period) => new Promise((resolve) => {
   const params = [];
 
   if (period === 'day') {
-    const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
     dateClause = 'p.created_at >= ? AND p.created_at < ? AND ';
-    params.push(dayStart.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
-    params.push(dayEnd.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ''));
+    params.push(...dailyBounds());
     title = '<tg-emoji emoji-id="5231181660136975550">🏆</tg-emoji><b>Топ 10 за день</b>\n\n';
     emptyText = '📊 Топ дня пуст';
     cashLabel = 'Касса за день';
@@ -4480,9 +4477,13 @@ const buildTopContent = (period) => new Promise((resolve) => {
       topText += formatTopLine(user, user.total_profit, index);
     });
 
-    getPeriodBalance(periodStart, periodEnd).then(balance => {
+    const balanceQuery = period === 'day' ? dailyBalance(params) : getPeriodBalance(periodStart, periodEnd);
+    balanceQuery.then(balance => {
       topText += `\n${formatCashLine(balance, cashLabel)}`;
       resolve({ text: topText, reply_markup: TOP_KEYBOARDS[period] });
+    }).catch(error => {
+      console.error('Error loading top balance:', error.message);
+      resolve({ text: topText + '\nКасса временно недоступна', reply_markup: TOP_KEYBOARDS[period] });
     });
   });
 });
