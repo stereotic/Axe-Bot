@@ -1,98 +1,1352 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AXE PASS — Зимний сезон</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #fcf8fc;
+      --ink: #1d0c1e;
+      --ink-2: #624563;
+      --ink-3: #967897;
+      --pink-50: #fff0fc;
+      --pink-100: #ffd6f7;
+      --pink-400: #ff56e6;
+      --pink-500: #ff1ee0;
+      --pink-600: #d600b6;
+      --pink-700: #9f0086;
+      --glass: rgba(255, 255, 255, 0.86);
+      --border-pink: rgba(255, 46, 226, 0.22);
+      --shadow-soft: 0 20px 50px rgba(196, 30, 175, 0.1), 0 6px 18px rgba(29, 12, 30, 0.04);
+      --shadow-glow: 0 12px 30px rgba(255, 30, 224, 0.28);
+      --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-display: 'Unbounded', 'Plus Jakarta Sans', -apple-system, sans-serif;
+      --font-editorial: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-ui);
+      color: var(--ink);
+      background: var(--bg);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .lvl-radio {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .canvas-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(850px 550px at 8% -5%, rgba(255, 70, 230, 0.14), transparent 60%),
+        radial-gradient(750px 600px at 95% 12%, rgba(255, 30, 224, 0.11), transparent 60%),
+        radial-gradient(900px 650px at 55% 105%, rgba(255, 140, 238, 0.18), transparent 65%),
+        linear-gradient(165deg, #ffffff 0%, #fcf4fb 50%, #f6e7f5 100%);
+    }
+    .canvas-waves { position: absolute; inset: -4%; width: 108%; height: 108%; }
+    .glow-orb { position: absolute; border-radius: 50%; filter: blur(80px); }
+    .glow-orb.a { width: 380px; height: 380px; top: -90px; right: -80px; background: radial-gradient(circle, rgba(255, 45, 225, 0.24), transparent 70%); }
+    .glow-orb.b { width: 420px; height: 420px; bottom: -120px; left: -110px; background: radial-gradient(circle, rgba(255, 110, 235, 0.22), transparent 70%); }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px 18px calc(44px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border-pink);
+      box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      border-radius: 26px;
+    }
+
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border-pink);
+      box-shadow: 0 10px 28px rgba(214, 0, 182, 0.08), inset 0 1px 0 #fff;
+    }
+    .nav-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .nav-logo-wrap {
+      width: 36px; height: 30px; border-radius: 11px;
+      background: linear-gradient(135deg, #fff0fc 0%, #ffd6f7 100%);
+      border: 1px solid rgba(255, 46, 226, 0.3);
+      display: flex; align-items: center; justify-content: center; padding: 4px; flex-shrink: 0;
+    }
+    .nav-logo { width: 100%; height: 100%; object-fit: contain; }
+    .nav-brand { font-family: var(--font-display); font-weight: 800; font-size: 14px; letter-spacing: 0.03em; white-space: nowrap; }
+    .nav-brand span { color: var(--pink-600); }
+    .nav-season {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; color: var(--pink-600); background: var(--pink-50);
+      border: 1px solid rgba(255, 46, 226, 0.24); white-space: nowrap;
+    }
+    .pulse-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pink-500); box-shadow: 0 0 8px var(--pink-500); }
+    .nav-stats { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .nav-pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 46, 226, 0.2); color: var(--ink); white-space: nowrap;
+    }
+    .nav-pill.pink {
+      color: #fff; border-color: transparent;
+      background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%);
+      box-shadow: 0 6px 18px rgba(214, 0, 182, 0.24);
+    }
+
+    .hero-grid { display: grid; grid-template-columns: 1.38fr 0.92fr; gap: 16px; align-items: stretch; }
+    .hero-card {
+      position: relative; overflow: hidden; border-radius: 28px; padding: 26px 28px; color: #fff;
+      background:
+        radial-gradient(110% 110% at 95% 5%, rgba(255, 205, 250, 0.55) 0%, transparent 52%),
+        radial-gradient(85% 95% at 5% 95%, rgba(145, 0, 122, 0.65) 0%, transparent 58%),
+        linear-gradient(132deg, #ff5ee7 0%, #eb14c9 48%, #b30095 100%);
+      box-shadow: 0 22px 52px rgba(214, 0, 182, 0.26), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 264px;
+    }
+    .hero-waves-overlay { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.28; pointer-events: none; }
+    .hero-butterfly { position: absolute; right: 16px; top: 16px; width: 176px; height: auto; opacity: 0.22; transform: rotate(-7deg); pointer-events: none; }
+    .hero-masks { position: absolute; right: 26px; bottom: 88px; width: 112px; height: 86px; opacity: 0.24; pointer-events: none; }
+    .hero-top-row { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .hero-kicker { font-family: var(--font-editorial); font-style: italic; font-size: 25px; font-weight: 700; color: rgba(255, 245, 254, 0.96); }
+    .hero-chip { padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.45); }
+    .hero-main { position: relative; z-index: 2; margin: 12px 0 20px; }
+    .hero-h1 { font-family: var(--font-display); font-weight: 900; font-size: 46px; line-height: 0.98; letter-spacing: -0.03em; text-shadow: 0 8px 24px rgba(105, 0, 88, 0.32); }
+    .hero-sub { margin-top: 9px; font-size: 13.5px; font-weight: 500; color: rgba(255, 238, 253, 0.92); max-width: 420px; line-height: 1.45; }
+    .hero-progress-box { position: relative; z-index: 2; padding: 15px 17px; border-radius: 20px; background: rgba(34, 4, 30, 0.26); border: 1px solid rgba(255, 255, 255, 0.28); }
+    .hp-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 9px; }
+    .hp-lvl { font-size: 15.5px; font-weight: 800; }
+    .hp-cash { font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffd8fb; }
+    .hp-track { position: relative; height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); overflow: hidden; }
+    .hp-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ffffff 0%, #ffd0fa 60%, #ff9cf5 100%); transition: width 0.5s ease; }
+    .hp-foot { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: rgba(255, 236, 252, 0.92); }
+    .hp-foot strong { color: #fff; font-weight: 800; }
+
+    .radar-card { padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .radar-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .radar-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--pink-600); }
+    .radar-opened { font-size: 12px; font-weight: 800; color: var(--ink); background: var(--pink-50); border: 1px solid rgba(255, 46, 226, 0.24); padding: 4px 10px; border-radius: 999px; }
+
+    .next-target-box {
+      display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 20px; text-decoration: none;
+      background: linear-gradient(135deg, rgba(255, 238, 253, 0.92) 0%, rgba(255, 255, 255, 0.98) 100%);
+      border: 1px solid rgba(255, 46, 226, 0.24); box-shadow: 0 10px 24px rgba(214, 0, 182, 0.08);
+      cursor: pointer; transition: transform 0.2s ease;
+    }
+    .next-target-box:hover { transform: translateY(-2px); }
+    .next-thumb {
+      width: 66px; height: 66px; border-radius: 16px;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 80, 230, 0.2), rgba(255, 255, 255, 0.94));
+      border: 1px solid rgba(255, 46, 226, 0.22);
+      display: flex; align-items: center; justify-content: center; padding: 8px; flex-shrink: 0;
+    }
+    .next-thumb svg, .next-thumb img.art-img { width: 100%; height: 100%; object-fit: contain; }
+    .next-meta { flex: 1; min-width: 0; }
+    .next-lvl { font-size: 11px; font-weight: 800; color: var(--pink-600); letter-spacing: 0.04em; }
+    .next-name { margin-top: 2px; font-family: var(--font-display); font-size: 15px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .next-req { margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .next-go {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%);
+      color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+
+    .milestones-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); margin-bottom: 8px; }
+    .milestones-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .ms-btn {
+      display: block; padding: 10px 8px; border-radius: 15px; border: 1px solid rgba(255, 46, 226, 0.18);
+      background: rgba(255, 255, 255, 0.92); text-align: center; cursor: pointer; transition: all 0.2s ease;
+    }
+    .ms-btn:hover { border-color: var(--pink-500); background: var(--pink-50); transform: translateY(-2px); }
+    .ms-lvl { font-family: var(--font-display); font-size: 10.5px; font-weight: 800; color: var(--pink-600); }
+    .ms-title { margin-top: 3px; font-size: 11.5px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ms-rub { margin-top: 2px; font-size: 10.5px; font-weight: 600; color: var(--ink-3); }
+
+    .rate-foot {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 13px; border-radius: 14px;
+      background: rgba(255, 240, 252, 0.72); border: 1px solid rgba(255, 46, 226, 0.14);
+      font-size: 12px; font-weight: 600; color: var(--ink-2);
+    }
+    .rate-foot strong { color: var(--pink-600); font-weight: 800; }
+
+    .dev-sim { display: none; padding: 14px 18px; gap: 10px; flex-direction: column; }
+    .dev-sim.visible { display: flex; }
+
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 2px 2px 0; }
+    .section-title { font-family: var(--font-display); font-weight: 800; font-size: 24px; letter-spacing: -0.02em; }
+    .section-sub { margin-top: 3px; font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+
+    .quick-rail {
+      display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; padding: 6px; border-radius: 18px;
+      background: rgba(255, 255, 255, 0.88); border: 1px solid var(--border-pink);
+      box-shadow: 0 10px 24px rgba(196, 30, 175, 0.06);
+    }
+    .qrail-btn {
+      display: flex; align-items: center; justify-content: center;
+      height: 36px; border-radius: 12px; background: transparent; color: var(--ink-2);
+      font-family: var(--font-display); font-size: 11.5px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .qrail-btn:hover { background: rgba(255, 30, 224, 0.1); color: var(--pink-600); }
+    .qrail-btn.unlocked { background: rgba(255, 30, 224, 0.09); color: var(--pink-600); }
+
+    .spotlight-card { overflow: hidden; touch-action: pan-y; user-select: none; }
+    .spot-slide { display: none; grid-template-columns: 1fr 1.12fr; min-height: 350px; }
+
+    @keyframes slideFade {
+      from { opacity: 0.35; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .spotlight-stage {
+      position: relative; display: flex; align-items: center; justify-content: center; padding: 28px; overflow: hidden;
+      background:
+        radial-gradient(280px 280px at 50% 52%, rgba(255, 70, 230, 0.24) 0%, rgba(255, 180, 245, 0.08) 55%, transparent 75%),
+        linear-gradient(155deg, rgba(255, 234, 252, 0.88) 0%, rgba(255, 255, 255, 0.96) 100%);
+      border-right: 1px solid rgba(255, 46, 226, 0.14);
+    }
+    .stage-pattern { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+    .spotlight-stage.has-pattern .stage-pattern { opacity: 1; }
+    .stage-butterfly { position: absolute; width: 256px; height: auto; opacity: 0.15; pointer-events: none; }
+    .spotlight-stage.has-pattern .stage-butterfly { opacity: 0.08; transform: scale(0.92); }
+    .stage-pedestal { position: absolute; bottom: 30px; width: 170px; height: 26px; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(214, 0, 182, 0.24) 0%, transparent 70%); filter: blur(4px); }
+
+    .stage-art {
+      position: relative; z-index: 2; width: 214px; height: 214px;
+      display: flex; align-items: center; justify-content: center;
+      filter: drop-shadow(0 20px 30px rgba(145, 15, 125, 0.22));
+      animation: hoverFloat 4.2s ease-in-out infinite;
+    }
+    @keyframes hoverFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .stage-art svg { width: 100%; height: 100%; overflow: visible; }
+
+    .art-img-wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .art-img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+    .art-img.pixelated { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .art-tag {
+      position: absolute; right: 4%; bottom: 12%; padding: 4px 10px; border-radius: 8px;
+      background: #240b26; border: 1.5px solid #ff7ef0; color: #fff;
+      font-family: var(--font-ui); font-weight: 800; font-size: 10px; letter-spacing: 0.04em;
+      transform: rotate(-10deg); box-shadow: 0 6px 14px rgba(36, 11, 38, 0.35); white-space: nowrap;
+    }
+    .art-tag.gold-tag {
+      top: 8%; right: -2%; bottom: auto;
+      border-color: #fbbf24; color: #fde68a; background: #231238; transform: rotate(12deg);
+    }
+
+    .stage-lvl-pill {
+      position: absolute; top: 16px; left: 16px; z-index: 3; padding: 6px 13px; border-radius: 12px;
+      font-family: var(--font-display); font-size: 12px; font-weight: 800; color: #fff;
+      background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 8px 20px rgba(214, 0, 182, 0.3);
+    }
+
+    .spotlight-info {
+      padding: 26px 30px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      background: rgba(255, 255, 255, 0.92);
+    }
+    .info-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .cat-badge { padding: 5px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--pink-600); background: var(--pink-50); border: 1px solid rgba(255, 46, 226, 0.24); }
+    .state-badge { padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .state-badge.unlocked { color: #087a49; background: rgba(210, 255, 234, 0.92); border: 1px solid rgba(16, 185, 129, 0.35); }
+    .state-badge.next { color: var(--pink-600); background: rgba(255, 218, 250, 0.92); border: 1px solid rgba(255, 30, 224, 0.36); }
+    .state-badge.locked { color: var(--ink-2); background: rgba(244, 236, 245, 0.95); border: 1px solid rgba(98, 69, 99, 0.16); }
+
+    .spot-title { margin-top: 12px; font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1.14; letter-spacing: -0.02em; }
+    .spot-desc { margin-top: 9px; font-size: 14px; line-height: 1.52; color: var(--ink-2); }
+    .req-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .req-chip { padding: 7px 13px; border-radius: 13px; background: var(--pink-50); border: 1px solid rgba(255, 46, 226, 0.22); font-size: 13px; font-weight: 800; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+
+    .spot-progress-wrap { padding: 12px 14px; border-radius: 15px; background: rgba(252, 244, 252, 0.95); border: 1px solid rgba(255, 46, 226, 0.16); }
+    .sp-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+    .sp-track { height: 7px; border-radius: 999px; background: rgba(214, 0, 182, 0.12); overflow: hidden; }
+    .sp-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #ff70ee 0%, #ff1ee0 60%, #c800aa 100%); transition: width 0.45s ease; }
+
+    .spot-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 2px; }
+    .dots-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .dot-btn { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: rgba(180, 90, 170, 0.25); cursor: pointer; transition: all 0.25s ease; }
+    .dot-btn.active { width: 24px; background: linear-gradient(90deg, #ff56e6, #d600b6); box-shadow: 0 2px 10px rgba(255, 30, 224, 0.4); }
+
+    .btn-pair { display: flex; align-items: center; gap: 8px; }
+    .pill-action {
+      height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--border-pink);
+      background: #fff; color: var(--ink); font-family: var(--font-ui); font-size: 13.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
+    }
+    .pill-action.primary { background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); border-color: transparent; color: #fff; box-shadow: 0 8px 22px rgba(214, 0, 182, 0.28); }
+    .pill-action.is-disabled { opacity: 0.36; cursor: default; pointer-events: none; }
+
+    .pass-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .tier-card {
+      position: relative; padding: 13px; border-radius: 22px; background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 46, 226, 0.16);
+      box-shadow: 0 10px 26px rgba(196, 30, 175, 0.07), inset 0 1px 0 #fff;
+      cursor: pointer; display: flex; flex-direction: column; gap: 9px;
+      transition: all 0.22s ease;
+    }
+    .tier-card:hover { transform: translateY(-3px); border-color: rgba(255, 30, 224, 0.42); }
+    .tier-card.unlocked { background: linear-gradient(180deg, rgba(255, 245, 254, 0.96) 0%, rgba(255, 255, 255, 0.94) 100%); border-color: rgba(255, 30, 224, 0.32); }
+    .tier-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tier-lvl { font-family: var(--font-display); font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 8px; background: var(--pink-50); color: var(--pink-600); }
+    .tier-flag { font-size: 10.5px; font-weight: 700; color: var(--ink-3); }
+    .tier-card.unlocked .tier-flag { color: #087a49; }
+    .tier-card.next .tier-flag { color: var(--pink-600); }
+    .tier-thumb {
+      height: 76px; border-radius: 16px;
+      background: radial-gradient(circle at 50% 50%, rgba(255, 90, 232, 0.14), rgba(255, 255, 255, 0.72));
+      display: flex; align-items: center; justify-content: center; padding: 8px;
+    }
+    .tier-thumb svg, .tier-thumb .art-img { width: 60px; height: 60px; object-fit: contain; }
+    .tier-thumb .art-tag { display: none; }
+    .tier-name { font-size: 13px; font-weight: 800; line-height: 1.22; color: var(--ink); }
+    .tier-req { margin-top: auto; font-size: 11.5px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+    #lvl-1:checked ~ .spotlight-card .spot-slide[data-slide="1"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-1:checked ~ .quick-rail label[for="lvl-1"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] .tier-name { color: #fff; }
+    #lvl-1:checked ~ .pass-grid label[for="lvl-1"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-2:checked ~ .spotlight-card .spot-slide[data-slide="2"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-2:checked ~ .quick-rail label[for="lvl-2"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] .tier-name { color: #fff; }
+    #lvl-2:checked ~ .pass-grid label[for="lvl-2"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-3:checked ~ .spotlight-card .spot-slide[data-slide="3"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-3:checked ~ .quick-rail label[for="lvl-3"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] .tier-name { color: #fff; }
+    #lvl-3:checked ~ .pass-grid label[for="lvl-3"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-4:checked ~ .spotlight-card .spot-slide[data-slide="4"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-4:checked ~ .quick-rail label[for="lvl-4"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] .tier-name { color: #fff; }
+    #lvl-4:checked ~ .pass-grid label[for="lvl-4"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-5:checked ~ .spotlight-card .spot-slide[data-slide="5"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-5:checked ~ .quick-rail label[for="lvl-5"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] .tier-name { color: #fff; }
+    #lvl-5:checked ~ .pass-grid label[for="lvl-5"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-6:checked ~ .spotlight-card .spot-slide[data-slide="6"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-6:checked ~ .quick-rail label[for="lvl-6"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] .tier-name { color: #fff; }
+    #lvl-6:checked ~ .pass-grid label[for="lvl-6"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-7:checked ~ .spotlight-card .spot-slide[data-slide="7"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-7:checked ~ .quick-rail label[for="lvl-7"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] .tier-name { color: #fff; }
+    #lvl-7:checked ~ .pass-grid label[for="lvl-7"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-8:checked ~ .spotlight-card .spot-slide[data-slide="8"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-8:checked ~ .quick-rail label[for="lvl-8"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] .tier-name { color: #fff; }
+    #lvl-8:checked ~ .pass-grid label[for="lvl-8"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-9:checked ~ .spotlight-card .spot-slide[data-slide="9"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-9:checked ~ .quick-rail label[for="lvl-9"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] .tier-name { color: #fff; }
+    #lvl-9:checked ~ .pass-grid label[for="lvl-9"] .tier-req { color: rgba(255,238,253,0.92); }    #lvl-10:checked ~ .spotlight-card .spot-slide[data-slide="10"] { display: grid; animation: slideFade 0.28s ease; }
+    #lvl-10:checked ~ .quick-rail label[for="lvl-10"] { color: #fff; background: linear-gradient(135deg, #ff56e6 0%, #d600b6 100%); box-shadow: 0 6px 16px rgba(214, 0, 182, 0.32); }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] { background: linear-gradient(150deg, #ff58e6 0%, #d600b6 100%); border-color: transparent; color: #fff; transform: translateY(-3px); box-shadow: 0 16px 34px rgba(214, 0, 182, 0.32); }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] .tier-lvl { background: rgba(255,255,255,0.22); color: #fff; }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] .tier-flag { color: rgba(255,255,255,0.94); }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] .tier-thumb { background: rgba(255,255,255,0.18); }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] .tier-name { color: #fff; }
+    #lvl-10:checked ~ .pass-grid label[for="lvl-10"] .tier-req { color: rgba(255,238,253,0.92); }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 12px; }
+      .spot-slide { grid-template-columns: 1fr; }
+      .spotlight-stage { border-right: none; border-bottom: 1px solid rgba(255, 46, 226, 0.14); min-height: 240px; padding: 20px; }
+      .pass-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    }
+
+    @media (max-width: 640px) {
+      .page { padding: 12px 12px calc(36px + env(safe-area-inset-bottom)); gap: 13px; }
+      .navbar { padding: 7px 10px; }
+      .nav-season { display: none; }
+      .nav-pill { padding: 5px 10px; font-size: 11.5px; }
+      .hero-card { padding: 20px 18px; min-height: 210px; border-radius: 24px; }
+      .hero-kicker { font-size: 21px; }
+      .hero-h1 { font-size: 34px; }
+      .hero-main { margin: 8px 0 14px; }
+      .hero-sub { font-size: 12.5px; }
+      .hero-butterfly { width: 132px; right: 4px; top: 10px; opacity: 0.2; }
+      .hero-masks { display: none; }
+      .radar-card { padding: 16px; border-radius: 22px; gap: 11px; }
+      .milestones-row { gap: 6px; }
+      .ms-btn { padding: 8px 6px; }
+      .section-title { font-size: 20px; }
+      .quick-rail { grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 5px; }
+      .qrail-btn { height: 34px; font-size: 11px; }
+      .spotlight-card { border-radius: 24px; }
+      .spot-slide { min-height: auto; }
+      .spotlight-stage { min-height: 215px; padding: 16px; }
+      .stage-art { width: 172px; height: 172px; }
+      .stage-butterfly { width: 200px; }
+      .spotlight-info { padding: 18px 16px 20px; gap: 12px; }
+      .spot-title { font-size: 21px; }
+      .spot-desc { font-size: 13px; }
+      .spot-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+      .dots-row { justify-content: center; }
+      .btn-pair .pill-action { flex: 1; height: 46px; }
+      .tier-card { padding: 11px; border-radius: 18px; }
+      .tier-thumb { height: 64px; }
+      .tier-thumb svg, .tier-thumb .art-img { width: 52px; height: 52px; }
+    }
+  </style>
 <link rel="stylesheet" href="/viewport.css?v=1">
 <script src="/viewport.js?v=1" defer></script>
-<title>AXE PASS</title>
-<script src="/vendor/telegram-web-app.js" defer></script>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#161519;color:#faf5ee;font:16px/1.45 "Segoe UI",Arial,sans-serif}main{max-width:1056px;margin:auto;padding:24px 24px 64px}.cover{position:relative;overflow:hidden;background:#84263d;padding:32px clamp(20px,5vw,60px) 42px;color:#fff1d9;border-radius:5px}.cover canvas{position:absolute;inset:0;width:100%;height:100%}.cover h1,.cover p{position:relative;margin:0}.cover h1{font:italic 900 clamp(62px,10vw,116px)/.96 Georgia,serif;letter-spacing:-.085em}.cover p{font:italic 20px Georgia,serif;margin:18px 0 8px}.stats{padding:18px 0;border-bottom:1px solid #474148}.row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.row small,.detail{color:#ccc0c5}.track{height:4px;background:#484146;margin:10px 0}.track i{display:block;height:100%;background:#efa4a7}.detail{font-size:13px}.section{margin:24px 0 13px}.section h2{font:normal 29px Georgia,serif;margin:0}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px 14px}.tile{min-width:0}.photo{position:relative;aspect-ratio:1.35;background:#27242b;border-radius:4px;overflow:hidden}.photo img{width:100%;height:100%;object-fit:contain;mix-blend-mode:lighten}.photo span{position:absolute;top:8px;left:9px;font:700 11px monospace;color:#fff;background:#211d23dd;padding:3px 5px}.next .photo{outline:2px solid #f0a2a7;outline-offset:-2px}.tile h3{font-size:16px;line-height:1.2;margin:9px 0 4px}.tile p,.tile a{font-size:12px;margin:2px 0;color:#c9bec2}.next p,.tile a{color:#ffb4b6}.locked img{opacity:.63}a:focus-visible{outline:2px solid white}@media(max-width:790px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:590px){main{padding:12px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.cover{padding:24px 19px 30px}.cover p{margin-top:11px}.detail{font-size:12px}.section{margin-top:18px}}
-.grid{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.grid::-webkit-scrollbar{display:none}.tile{flex:0 0 100%;scroll-snap-align:start;background:#27242b;border-radius:8px;overflow:hidden;padding-bottom:15px}.tile .photo{aspect-ratio:auto;height:clamp(165px,29vh,270px);border-radius:0;background:#201d23}.tile h3,.tile p,.tile a{margin-left:18px;margin-right:18px}.tile h3{font-size:22px}.tile.next .photo{outline:0}#catalog{max-width:620px;margin:auto}.controls,.markers{display:flex;justify-content:center;align-items:center;gap:9px;margin-top:13px}.controls button{background:#27242b;color:#fff1d9;border:1px solid #705661;border-radius:50%;width:42px;height:42px;font-size:22px;cursor:pointer}.controls button:disabled{opacity:.35}.markers i{width:5px;height:5px;border-radius:5px;background:#645860}.markers i.active{width:18px;background:#efa4a7}
-.snow{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.snow span{position:absolute;top:-18px;left:var(--left);font:var(--size)/1 Georgia,serif;color:#fff4eb;opacity:.68;animation:snowfall var(--duration) linear var(--delay) infinite}
-@keyframes snowfall{
-  from{transform:translate(0,0) rotate(0deg)}
-  50%{transform:translate(12px,calc(var(--fall) / 2)) rotate(70deg)}
-  to{transform:translate(-4px,var(--fall)) rotate(140deg)}
-}
-@media(prefers-reduced-motion:reduce){.snow{display:none}.snow span{animation:none}}
-</style>
-</head><body><main>
-<header class="cover"><canvas aria-hidden="true"></canvas><div class="snow" aria-hidden="true"></div><p>Зимний сезон</p><h1>AXE PASS</h1></header>
-<div id="status" role="status">Загружаем награды…</div>
-<template id="progress"><section class="stats"><div class="row"><strong></strong><small></small></div><div class="track"><i></i></div><div class="detail"></div></section></template>
-<section id="catalog" hidden><div class="row section"><h2>Награды сезона</h2><small id="count"></small></div><div class="grid"></div><div class="markers" aria-hidden="true"></div><nav class="controls" aria-label="Листание наград"><button type="button" id="prev" aria-label="Предыдущая награда">‹</button><button type="button" id="nextReward" aria-label="Следующая награда">›</button></nav></section>
-<template id="reward"><article class="tile"><div class="photo"><img alt=""><span></span></div><h3></h3><p></p><p class="cost"></p></article></template>
-<script>
-const canvas=document.querySelector('canvas');
-const snow=document.querySelector('.snow');
-for(let i=0;i<22;i++){
-  const flake=document.createElement('span');
-  flake.textContent=i%3===0?'❄':'·';
-  flake.style.setProperty('--left',((i+.5)*100/22)+'%');
-  flake.style.setProperty('--size',(8+i%7)+'px');
-  flake.style.setProperty('--duration',(7+i%5)+'s');
-  flake.style.setProperty('--delay',-(i*2.37)+'s');
-  snow.append(flake);
-}
-function knit(){
-  const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight;
-  snow.style.setProperty('--fall',(h+36)+'px');
-  const ctx=canvas.getContext('2d'),step=w<550?4:5;
-  const star=['100010001','010111010','001010100','010111010','111111111','010111010','001010100','010111010','100010001'];
-  for(let j=0;j*step<h;j++)for(let i=0;i*step<w;i++){
-    const x=i*step,y=j*step,band=j%16,col=(i+(Math.floor(j/16)%2)*7)%16;
-    const motif=band<9&&col<9&&star[band][col]==='1'||band===12&&i%2===0;
-    ctx.fillStyle=motif?(x>w*.62?'#f5d7ba':'#96334a'):'#77263b';
-    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+step*.48,y+step*.34);ctx.lineTo(x+step*.94,y);ctx.lineTo(x+step*.48,y+step*.95);ctx.fill();
-  }
-}
-new ResizeObserver(knit).observe(canvas);
-const rub=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
-function render(s){
-  const status=document.querySelector('#status'),stats=document.querySelector('#progress').content.cloneNode(true);
-  stats.querySelector('strong').textContent='Уровень '+s.level+' / '+s.maxLevel;
-  stats.querySelector('small').textContent='Касса '+rub(s.totalEarned);
-  stats.querySelector('i').style.width=Math.round(s.levelProgress*100)+'%';
-  stats.querySelector('.detail').textContent=s.level>=s.maxLevel?'Все награды открыты':('До уровня '+(s.level+1)+' осталось '+Number(s.xpToNext.toFixed(2))+' XP · '+rub(s.rubToNext));
-  status.replaceChildren(stats);
-  document.querySelector('#count').textContent=s.levels.filter(l=>l.unlocked).length+' из '+s.levels.length+' открыто';
+<script src="/vendor/telegram-web-app.js" defer></script><style>[hidden]{display:none!important}#status{padding:3rem;text-align:center;position:relative;z-index:5}.gift-link{color:var(--pink-700);font-weight:bold}</style></head>
+<body>
+  <div class="canvas-bg" aria-hidden="true">
+    <div class="glow-orb a"></div>
+    <div class="glow-orb b"></div>
+    <svg class="canvas-waves" viewBox="0 0 1440 1024" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <filter id="wShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#d882cb" flood-opacity="0.16" /></filter>
+        <linearGradient id="gWave1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffffff" /><stop offset="100%" stop-color="#faeff9" /></linearGradient>
+        <linearGradient id="gWave2" x1="1" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffafe" /><stop offset="100%" stop-color="#f6e3f4" /></linearGradient>
+        <linearGradient id="gWave3" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#ffffff" /><stop offset="100%" stop-color="#fdf1fb" /></linearGradient>
+      </defs>
+      <path d="M-80,175 C210,45 490,305 810,175 C1100,55 1280,250 1520,135 L1520,-60 L-80,-60 Z" fill="url(#gWave1)" filter="url(#wShadow)" />
+      <path d="M-80,380 C200,505 470,235 790,375 C1110,515 1280,280 1520,400 L1520,1080 L-80,1080 Z" fill="url(#gWave2)" filter="url(#wShadow)" />
+      <path d="M-80,625 C250,485 520,745 850,590 C1150,450 1330,665 1520,565 L1520,1080 L-80,1080 Z" fill="url(#gWave3)" filter="url(#wShadow)" />
+      <path d="M-80,845 C290,730 570,945 910,805 C1170,695 1350,865 1520,785 L1520,1080 L-80,1080 Z" fill="#ffffff" filter="url(#wShadow)" />
+    </svg>
+  </div>
+
+  <div id="status" role="status">AXE PASS&#8230;</div><main class="page" hidden>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-1" value="1" checked/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-2" value="2"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-3" value="3"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-4" value="4"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-5" value="5"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-6" value="6"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-7" value="7"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-8" value="8"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-9" value="9"/>
+<input class="lvl-radio" type="radio" name="axe_lvl" id="lvl-10" value="10"/>
+
+    <header class="navbar">
+      <div class="nav-left">
+        <div class="nav-logo-wrap">
+          <img class="nav-logo" src="/img/pass-pink-0.png" alt="AXE Logo" />
+        </div>
+        <div class="nav-brand">AXE <span>PASS</span></div>
+        <div class="nav-season">
+          <span class="pulse-dot"></span>
+          <span>Зимний сезон · 10 уровней</span>
+        </div>
+      </div>
+
+      <div class="nav-stats">
+        <div class="nav-pill" id="navLevelPill">Ур. 0 / 10</div>
+        <div class="nav-pill pink" id="navCashPill">0 ₽</div>
+      </div>
+    </header>
+
+    <section class="hero-grid">
+      <div class="hero-card">
+        <svg class="hero-waves-overlay" viewBox="0 0 800 360" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0,250 C170,150 320,330 520,200 C660,110 740,210 800,175 L800,360 L0,360 Z" fill="rgba(255,255,255,0.24)" />
+          <path d="M0,120 C210,195 380,45 600,135 C710,180 760,110 800,125 L800,0 L0,0 Z" fill="rgba(255,255,255,0.14)" />
+        </svg>
+
+        <img class="hero-butterfly" src="/img/pass-pink-1.png" alt="" aria-hidden="true" />
+
+        <svg class="hero-masks" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+          <path d="M12 22 C30 12, 52 14, 66 26 C64 52, 50 70, 34 70 C20 70, 10 50, 12 22 Z" stroke="white" stroke-width="3.2" fill="rgba(255,255,255,0.18)" />
+          <path d="M24 38 Q31 32 38 38 M43 38 Q50 32 57 38" stroke="white" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M27 52 Q39 60 51 51" stroke="white" stroke-width="3" stroke-linecap="round" />
+          <path d="M72 38 C88 28, 112 30, 126 42 C124 70, 108 88, 92 88 C76 88, 68 68, 72 38 Z" stroke="white" stroke-width="3.2" fill="rgba(255,255,255,0.16)" />
+          <path d="M84 55 Q91 49 97 55 M103 55 Q110 49 116 55" stroke="white" stroke-width="2.8" stroke-linecap="round" />
+          <path d="M87 74 Q99 64 111 74" stroke="white" stroke-width="3" stroke-linecap="round" />
+        </svg>
+
+        <div class="hero-top-row">
+          <span class="hero-kicker">Зимний сезон</span>
+          <span class="hero-chip">SEASON PASS</span>
+        </div>
+
+        <div class="hero-main">
+          <h1 class="hero-h1">AXE PASS</h1>
+          <p class="hero-sub">Копи кассу и открывай награды сезона: от физ номеров и TG Premium до билетов на 1000$ и MacBook Air M4.</p>
+        </div>
+
+        <div class="hero-progress-box">
+          <div class="hp-top">
+            <span class="hp-lvl" id="heroLevelLabel">Уровень 0 / 10</span>
+            <span class="hp-cash" id="heroCashLabel">Касса 0 ₽</span>
+          </div>
+          <div class="hp-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="heroTrack">
+            <div class="hp-fill" id="heroFill"></div>
+          </div>
+          <div class="hp-foot">
+            <span id="heroHint">До уровня 1 осталось <strong>1 XP · 20 000 ₽</strong></span>
+            <span id="heroPct">0%</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="glass radar-card" aria-label="Ближайшая цель и этапы сезона">
+        <div class="radar-head">
+          <span class="radar-kicker">
+            <span class="pulse-dot"></span>
+            <span>Ближайшая цель</span>
+          </span>
+          <span class="radar-opened" id="radarOpened">0 из 10 открыто</span>
+        </div>
+
+        <label class="next-target-box" id="nextTargetBox" for="lvl-1">
+          <div class="next-thumb" id="nextThumb"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="s_next_def_b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2b8ff"/><stop offset="40%" stop-color="#9d3dff"/><stop offset="100%" stop-color="#5813b8"/></linearGradient>
+    <linearGradient id="s_next_def_c" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe787"/><stop offset="50%" stop-color="#f5b718"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+  </defs>
+  <g transform="translate(100 102) rotate(-8) translate(-100 -102)">
+    <path d="M54 32 H122 L152 62 V164 C152 172 146 178 138 178 H54 C46 178 40 172 40 164 V46 C40 38 46 32 54 32 Z" fill="#5813b8" transform="translate(6 6)" opacity="0.65"/>
+    <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#s_next_def_b)" stroke="rgba(255,255,255,0.72)" stroke-width="2.2"/>
+    <text x="95" y="68" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="22" letter-spacing="2">SIM</text>
+    <rect x="64" y="88" width="64" height="54" rx="9" fill="url(#s_next_def_c)" stroke="#92400e" stroke-width="2"/>
+    <line x1="64" y1="106" x2="128" y2="106" stroke="#92400e" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#92400e" stroke-width="1.8"/>
+    <line x1="86" y1="88" x2="86" y2="142" stroke="#92400e" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#92400e" stroke-width="1.8"/>
+    <rect x="86" y="106" width="20" height="18" rx="3" fill="#fde047" stroke="#92400e" stroke-width="1.5"/>
+    <path d="M48 44 L86 44 L52 108 Z" fill="rgba(255,255,255,0.2)"/>
+  </g>
+</svg></div>
+          <div class="next-meta">
+            <div class="next-lvl" id="nextTargetLvl">LVL 1 · СЛЕДУЮЩАЯ</div>
+            <div class="next-name" id="nextTargetName">Физ номер</div>
+            <div class="next-req" id="nextTargetReq">1 XP · 20 000 ₽</div>
+          </div>
+          <div class="next-go" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </label>
+
+        <div>
+          <div class="milestones-label">Ключевые этапы</div>
+          <div class="milestones-row">
+            <label class="ms-btn" for="lvl-1">
+              <div class="ms-lvl">LVL 1</div>
+              <div class="ms-title">Старт</div>
+              <div class="ms-rub">20 000 ₽</div>
+            </label>
+            <label class="ms-btn" for="lvl-5">
+              <div class="ms-lvl">LVL 5</div>
+              <div class="ms-title">Экватор</div>
+              <div class="ms-rub">100 000 ₽</div>
+            </label>
+            <label class="ms-btn" for="lvl-10">
+              <div class="ms-lvl">LVL 10</div>
+              <div class="ms-title">MacBook M4</div>
+              <div class="ms-rub">500 000 ₽</div>
+            </label>
+          </div>
+        </div>
+
+        <div class="rate-foot">
+          <span>Курс пасса</span>
+          <span><strong>1 XP</strong> = 20 000 ₽ кассы</span>
+        </div>
+      </aside>
+    </section>
+
+    <div class="section-head">
+      <div>
+        <h2 class="section-title">Награды сезона</h2>
+        <p class="section-sub">Свайпай карточку или выбирай любой из 10 уровней</p>
+      </div>
+    </div>
+
+    <nav class="quick-rail" id="quickRail" aria-label="Быстрый выбор уровня">
+<label class="qrail-btn" for="lvl-1" data-lvl="1">1</label>
+<label class="qrail-btn" for="lvl-2" data-lvl="2">2</label>
+<label class="qrail-btn" for="lvl-3" data-lvl="3">3</label>
+<label class="qrail-btn" for="lvl-4" data-lvl="4">4</label>
+<label class="qrail-btn" for="lvl-5" data-lvl="5">5</label>
+<label class="qrail-btn" for="lvl-6" data-lvl="6">6</label>
+<label class="qrail-btn" for="lvl-7" data-lvl="7">7</label>
+<label class="qrail-btn" for="lvl-8" data-lvl="8">8</label>
+<label class="qrail-btn" for="lvl-9" data-lvl="9">9</label>
+<label class="qrail-btn" for="lvl-10" data-lvl="10">10</label>
+
+    </nav>
+
+    <section class="glass spotlight-card" id="spotlightCard" aria-live="polite">
+<article class="spot-slide" data-slide="1" data-xp="1" data-rub="20000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat1" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat1)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 1</span>
+    <div class="stage-art"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="s1a_b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2b8ff"/><stop offset="40%" stop-color="#9d3dff"/><stop offset="100%" stop-color="#5813b8"/></linearGradient>
+    <linearGradient id="s1a_c" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe787"/><stop offset="50%" stop-color="#f5b718"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+  </defs>
+  <g transform="translate(100 102) rotate(-8) translate(-100 -102)">
+    <path d="M54 32 H122 L152 62 V164 C152 172 146 178 138 178 H54 C46 178 40 172 40 164 V46 C40 38 46 32 54 32 Z" fill="#5813b8" transform="translate(6 6)" opacity="0.65"/>
+    <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#s1a_b)" stroke="rgba(255,255,255,0.72)" stroke-width="2.2"/>
+    <text x="95" y="68" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="22" letter-spacing="2">SIM</text>
+    <rect x="64" y="88" width="64" height="54" rx="9" fill="url(#s1a_c)" stroke="#92400e" stroke-width="2"/>
+    <line x1="64" y1="106" x2="128" y2="106" stroke="#92400e" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#92400e" stroke-width="1.8"/>
+    <line x1="86" y1="88" x2="86" y2="142" stroke="#92400e" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#92400e" stroke-width="1.8"/>
+    <rect x="86" y="106" width="20" height="18" rx="3" fill="#fde047" stroke="#92400e" stroke-width="1.5"/>
+    <path d="M48 44 L86 44 L52 108 Z" fill="rgba(255,255,255,0.2)"/>
+  </g>
+</svg></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">SIM-доступ</span>
+        <span class="state-badge next" data-state-badge="1">Следующая награда</span>
+      </div>
+      <h3 class="spot-title">Физ номер</h3>
+      <p class="spot-desc">Стартовая награда сезона: чистый физический номер под любые твои задачи и привязки.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">1 XP</span>
+      <span class="req-chip">20 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="1">Осталось 1 XP</span><span data-prog-pct="1">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="1" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn active" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><span class="pill-action is-disabled" aria-disabled="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></span><label class="pill-action primary" for="lvl-2"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="2" data-xp="2" data-rub="40000">
+  <div class="spotlight-stage has-pattern">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat2" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat2)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 2</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-2.png" alt="Instant Ramen"/></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Кэш-бонус</span>
+        <span class="state-badge locked" data-state-badge="2">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Instant Ramen</h3>
+      <p class="spot-desc">Золотой кэш-рамен с BTC-монетами: плотный бонусный заряд на баланс и быстрый старт.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">2 XP</span>
+      <span class="req-chip">40 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="2">Осталось 2 XP</span><span data-prog-pct="2">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="2" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn active" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-1"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-3"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="3" data-xp="3" data-rub="60000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat3" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat3)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 3</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-3.png" alt="TG Premium 1 месяц"/><span class="art-tag">1 МЕСЯЦ</span></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Подписка</span>
+        <span class="state-badge locked" data-state-badge="3">Закрыто</span>
+      </div>
+      <h3 class="spot-title">TG Premium 1 месяц</h3>
+      <p class="spot-desc">Подписка Telegram Premium на 1 месяц — быстрая выдача сразу после открытия уровня.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">3 XP</span>
+      <span class="req-chip">60 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="3">Осталось 3 XP</span><span data-prog-pct="3">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="3" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn active" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-2"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-4"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="4" data-xp="4" data-rub="80000">
+  <div class="spotlight-stage has-pattern">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat4" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat4)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 4</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-4.png" alt="Swag bag"/></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Дроп-пак</span>
+        <span class="state-badge locked" data-state-badge="4">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Swag bag</h3>
+      <p class="spot-desc">Фирменный Swag bag с сочным сезонным дропом и дымным эффектом.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">4 XP</span>
+      <span class="req-chip">80 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="4">Осталось 4 XP</span><span data-prog-pct="4">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="4" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn active" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-3"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-5"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="5" data-xp="5" data-rub="100000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat5" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat5)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 5</span>
+    <div class="stage-art"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g transform="translate(66 113) rotate(-18) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3a_0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff9eb0"/><stop offset="45%" stop-color="#ff3b5c"/><stop offset="100%" stop-color="#990f2b"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3a_0)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g><g transform="translate(134 115) rotate(18) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3a_1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="45%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3a_1)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g><g transform="translate(100 101) rotate(0) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3a_2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#5b21b6"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3a_2)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g></svg></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">SIM-пак</span>
+        <span class="state-badge locked" data-state-badge="5">Закрыто</span>
+      </div>
+      <h3 class="spot-title">3 физ номера</h3>
+      <p class="spot-desc">Экватор AXE PASS — сразу три физических SIM-карты в одном комплекте.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">5 XP</span>
+      <span class="req-chip">100 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="5">Осталось 5 XP</span><span data-prog-pct="5">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="5" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn active" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-4"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-6"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="6" data-xp="7" data-rub="140000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat6" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat6)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 6</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-5.png" alt="TG Premium 3 месяца"/><span class="art-tag">3 МЕСЯЦА</span></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Подписка</span>
+        <span class="state-badge locked" data-state-badge="6">Закрыто</span>
+      </div>
+      <h3 class="spot-title">TG Premium · 3 месяца</h3>
+      <p class="spot-desc">Квартальный Telegram Premium в фирменной красной подарочной коробке.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">7 XP</span>
+      <span class="req-chip">140 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="6">Осталось 7 XP</span><span data-prog-pct="6">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="6" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn active" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-5"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-7"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="7" data-xp="9" data-rub="180000">
+  <div class="spotlight-stage has-pattern">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat7" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat7)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 7</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img pixelated" src="/img/pass-pink-6.png" alt="Snoop Cigar"/></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Коллекция</span>
+        <span class="state-badge locked" data-state-badge="7">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Snoop Cigar</h3>
+      <p class="spot-desc">Культовый пиксельный Snoop Cigar с дымком и тлеющим угольком.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">9 XP</span>
+      <span class="req-chip">180 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="7">Осталось 9 XP</span><span data-prog-pct="7">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="7" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn active" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-6"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-8"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="8" data-xp="11" data-rub="220000">
+  <div class="spotlight-stage has-pattern">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat8" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat8)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 8</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-7.png" alt="Swiss Watch"/><span class="art-tag gold-tag">РОЗЫГРЫШ ★</span></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Розыгрыш</span>
+        <span class="state-badge locked" data-state-badge="8">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Swiss Watch</h3>
+      <p class="spot-desc">Швейцарские стальные часы Day-Date с билетом на участие в розыгрыше.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">11 XP</span>
+      <span class="req-chip">220 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="8">Осталось 11 XP</span><span data-prog-pct="8">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="8" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn active" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-7"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-9"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="9" data-xp="15" data-rub="300000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat9" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat9)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 9</span>
+    <div class="stage-art"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="ta_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3d9a"/><stop offset="45%" stop-color="#d6006b"/><stop offset="100%" stop-color="#6b0047"/></linearGradient>
+    <linearGradient id="ta_stub" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b0734"/><stop offset="100%" stop-color="#1e031c"/></linearGradient>
+    <linearGradient id="ta_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff7ae"/><stop offset="42%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+    <linearGradient id="ta_foil" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="50%" stop-color="rgba(255,255,255,0.34)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></linearGradient>
+  </defs>
+  <!-- Back shadow ticket for depth -->
+  <g transform="translate(102 106) rotate(-6) translate(-100 -105)" opacity="0.55">
+    <rect x="22" y="60" width="156" height="90" rx="14" fill="#4a0436" stroke="#fbbf24" stroke-width="2"/>
+  </g>
+  <!-- Main VIP Ticket -->
+  <g transform="translate(98 106) rotate(-13) translate(-100 -105)">
+    <path d="M34 58 H166 A10 10 0 0 0 176 68 V84 A10 10 0 0 0 176 104 A10 10 0 0 0 176 124 V140 A10 10 0 0 0 166 150 H34 A10 10 0 0 0 24 140 V124 A10 10 0 0 0 24 104 A10 10 0 0 0 24 84 V68 A10 10 0 0 0 34 58 Z" fill="url(#ta_bg)" stroke="url(#ta_gd)" stroke-width="3.2"/>
+    <!-- Dark luxury right stub -->
+    <path d="M138 60 H165 A8 8 0 0 0 174 69 V84 A10 10 0 0 0 174 104 A10 10 0 0 0 174 124 V139 A8 8 0 0 0 165 148 H138 Z" fill="url(#ta_stub)"/>
+    <!-- Inner gold frame -->
+    <rect x="36" y="68" width="128" height="72" rx="8" fill="none" stroke="url(#ta_gd)" stroke-width="1.8" opacity="0.9"/>
+    <!-- Perforation notches & dashed cut line -->
+    <line x1="138" y1="62" x2="138" y2="146" stroke="#fde68a" stroke-width="2" stroke-dasharray="3.5 4"/>
+    <circle cx="138" cy="58" r="4.5" fill="#fdf2fb" stroke="#d97706" stroke-width="1.5"/>
+    <circle cx="138" cy="150" r="4.5" fill="#fdf2fb" stroke="#d97706" stroke-width="1.5"/>
+    <!-- Stub barcode + VIP -->
+    <text x="155" y="84" text-anchor="middle" fill="#fde68a" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1">VIP</text>
+    <g fill="#f9a8d4" opacity="0.8">
+      <rect x="145" y="92" width="18" height="2.5" rx="1"/><rect x="145" y="97" width="12" height="2.5" rx="1"/>
+      <rect x="145" y="102" width="18" height="2.5" rx="1"/><rect x="145" y="107" width="15" height="2.5" rx="1"/>
+      <rect x="145" y="112" width="18" height="2.5" rx="1"/><rect x="145" y="117" width="10" height="2.5" rx="1"/>
+      <rect x="145" y="122" width="18" height="2.5" rx="1"/>
+    </g>
+    <!-- Top kicker & bottom label -->
+    <text x="87" y="83" text-anchor="middle" fill="#ffe4f5" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.6">AXE RAFFLE</text>
+    <text x="87" y="121" text-anchor="middle" fill="url(#ta_gd)" stroke="#78350f" stroke-width="0.9" font-family="Plus Jakarta Sans, sans-serif" font-weight="900" font-size="33" letter-spacing="-0.8">1000$</text>
+    <text x="87" y="134" text-anchor="middle" fill="#fde68a" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="7.5" letter-spacing="1.2">GOLDEN TICKET</text>
+    <!-- Decorative stars -->
+    <polygon points="48,79 50,83 54,83 51,85 52,89 48,87 44,89 45,85 42,83 46,83" fill="#fde047"/>
+    <polygon points="124,79 126,83 130,83 127,85 128,89 124,87 120,89 121,85 118,83 122,83" fill="#fde047"/>
+    <!-- Holographic foil streak -->
+    <polygon points="46,60 82,60 60,148 24,148" fill="url(#ta_foil)"/>
+  </g>
+  <!-- Floating gold coin & sparkle -->
+  <circle cx="42" cy="146" r="11" fill="url(#ta_gd)" stroke="#92400e" stroke-width="1.8"/>
+  <text x="42" y="150.5" text-anchor="middle" fill="#78350f" font-family="sans-serif" font-weight="900" font-size="12">$</text>
+  <path d="M164 140 L167 147 L174 150 L167 153 L164 160 L161 153 L154 150 L161 147 Z" fill="#fde047"/>
+  <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" fill="#ffffff"/>
+  <g transform="translate(128 24) rotate(12)"><rect x="-4" y="0" width="66" height="22" rx="6" fill="#231238" stroke="#fbbf24" stroke-width="1.4"/><text x="26" y="14.5" text-anchor="middle" fill="#fde68a" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="8.5" letter-spacing="0.4">РОЗЫГРЫШ</text><text x="56" y="14.5" text-anchor="middle" fill="#fbbf24" font-size="10">★</text></g>
+</svg></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Розыгрыш</span>
+        <span class="state-badge locked" data-state-badge="9">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Билет на розыгрыш 1000$</h3>
+      <p class="spot-desc">Золотой лотерейный билет на участие в крупном розыгрыше 1000$.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">15 XP</span>
+      <span class="req-chip">300 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="9">Осталось 15 XP</span><span data-prog-pct="9">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="9" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn active" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-8"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><label class="pill-action primary" for="lvl-10"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></label></div>
+    </div>
+  </div>
+</article><article class="spot-slide" data-slide="10" data-xp="25" data-rub="500000">
+  <div class="spotlight-stage">
+    <svg class="stage-pattern" viewBox="0 0 500 380" fill="none" aria-hidden="true">
+      <defs><pattern id="bfPat10" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="2" fill="rgba(255,30,224,0.16)"/><circle cx="46" cy="46" r="1.6" fill="rgba(255,30,224,0.12)"/><path d="M40 16 C37 11,31 14,35 19 C31 23,37 26,40 21 C43 26,49 23,45 19 C49 14,43 11,40 16 Z" fill="rgba(255,30,224,0.08)"/></pattern></defs>
+      <rect width="500" height="380" fill="url(#bfPat10)"/>
+    </svg>
+    <img class="stage-butterfly" src="/img/pass-pink-0.png" alt="" aria-hidden="true"/>
+    <div class="stage-pedestal"></div>
+    <span class="stage-lvl-pill">LVL 10</span>
+    <div class="stage-art"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-8.png" alt="MacBook Air M4"/><span class="art-tag gold-tag">РОЗЫГРЫШ ★</span></div></div>
+  </div>
+  <div class="spotlight-info">
+    <div>
+      <div class="info-badges">
+        <span class="cat-badge">Главный приз</span>
+        <span class="state-badge locked" data-state-badge="10">Закрыто</span>
+      </div>
+      <h3 class="spot-title">Билет на MacBook Air M4</h3>
+      <p class="spot-desc">Финальная цель зимнего сезона: билет на розыгрыш Sky Blue MacBook Air M4.</p>
+    </div>
+    <div class="req-row">
+      <span class="req-chip">25 XP</span>
+      <span class="req-chip">500 000 ₽</span>
+    </div>
+    <div class="spot-progress-wrap">
+      <div class="sp-head"><span data-prog-label="10">Осталось 25 XP</span><span data-prog-pct="10">0%</span></div>
+      <div class="sp-track"><div class="sp-fill" data-prog-fill="10" style="width:0%"></div></div>
+    </div>
+    <div class="spot-actions">
+      <div class="dots-row" aria-label="Уровни 1–10"><label class="dot-btn" for="lvl-1" aria-label="Уровень 1"></label><label class="dot-btn" for="lvl-2" aria-label="Уровень 2"></label><label class="dot-btn" for="lvl-3" aria-label="Уровень 3"></label><label class="dot-btn" for="lvl-4" aria-label="Уровень 4"></label><label class="dot-btn" for="lvl-5" aria-label="Уровень 5"></label><label class="dot-btn" for="lvl-6" aria-label="Уровень 6"></label><label class="dot-btn" for="lvl-7" aria-label="Уровень 7"></label><label class="dot-btn" for="lvl-8" aria-label="Уровень 8"></label><label class="dot-btn" for="lvl-9" aria-label="Уровень 9"></label><label class="dot-btn active" for="lvl-10" aria-label="Уровень 10"></label></div>
+      <div class="btn-pair"><label class="pill-action" for="lvl-9"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span></label><span class="pill-action primary is-disabled" aria-disabled="true"><span>Далее</span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></span></div>
+    </div>
+  </div>
+</article>
+    </section>
+
+    <section class="pass-grid" id="passGrid" aria-label="Все 10 уровней AXE PASS">
+<label class="tier-card next" for="lvl-1" data-grid-lvl="1" data-xp="1">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 1</span>
+    <span class="tier-flag" data-grid-flag="1">Следующая</span>
+  </div>
+  <div class="tier-thumb"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="s1b_b" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e2b8ff"/><stop offset="40%" stop-color="#9d3dff"/><stop offset="100%" stop-color="#5813b8"/></linearGradient>
+    <linearGradient id="s1b_c" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe787"/><stop offset="50%" stop-color="#f5b718"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+  </defs>
+  <g transform="translate(100 102) rotate(-8) translate(-100 -102)">
+    <path d="M54 32 H122 L152 62 V164 C152 172 146 178 138 178 H54 C46 178 40 172 40 164 V46 C40 38 46 32 54 32 Z" fill="#5813b8" transform="translate(6 6)" opacity="0.65"/>
+    <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#s1b_b)" stroke="rgba(255,255,255,0.72)" stroke-width="2.2"/>
+    <text x="95" y="68" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="22" letter-spacing="2">SIM</text>
+    <rect x="64" y="88" width="64" height="54" rx="9" fill="url(#s1b_c)" stroke="#92400e" stroke-width="2"/>
+    <line x1="64" y1="106" x2="128" y2="106" stroke="#92400e" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#92400e" stroke-width="1.8"/>
+    <line x1="86" y1="88" x2="86" y2="142" stroke="#92400e" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#92400e" stroke-width="1.8"/>
+    <rect x="86" y="106" width="20" height="18" rx="3" fill="#fde047" stroke="#92400e" stroke-width="1.5"/>
+    <path d="M48 44 L86 44 L52 108 Z" fill="rgba(255,255,255,0.2)"/>
+  </g>
+</svg></div>
+  <div class="tier-name">Физ номер</div>
+  <div class="tier-req">1 XP · 20 000 ₽</div>
+</label><label class="tier-card" for="lvl-2" data-grid-lvl="2" data-xp="2">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 2</span>
+    <span class="tier-flag" data-grid-flag="2">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-2.png" alt="Instant Ramen"/></div></div>
+  <div class="tier-name">Instant Ramen</div>
+  <div class="tier-req">2 XP · 40 000 ₽</div>
+</label><label class="tier-card" for="lvl-3" data-grid-lvl="3" data-xp="3">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 3</span>
+    <span class="tier-flag" data-grid-flag="3">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-3.png" alt="TG Premium 1 месяц"/></div></div>
+  <div class="tier-name">TG Premium 1 месяц</div>
+  <div class="tier-req">3 XP · 60 000 ₽</div>
+</label><label class="tier-card" for="lvl-4" data-grid-lvl="4" data-xp="4">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 4</span>
+    <span class="tier-flag" data-grid-flag="4">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-4.png" alt="Swag bag"/></div></div>
+  <div class="tier-name">Swag bag</div>
+  <div class="tier-req">4 XP · 80 000 ₽</div>
+</label><label class="tier-card" for="lvl-5" data-grid-lvl="5" data-xp="5">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 5</span>
+    <span class="tier-flag" data-grid-flag="5">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><g transform="translate(66 113) rotate(-18) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3b_0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff9eb0"/><stop offset="45%" stop-color="#ff3b5c"/><stop offset="100%" stop-color="#990f2b"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3b_0)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g><g transform="translate(134 115) rotate(18) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3b_1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#86efac"/><stop offset="45%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3b_1)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g><g transform="translate(100 101) rotate(0) scale(0.75) translate(-100 -100)">
+  <defs><linearGradient id="m3b_2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e9d5ff"/><stop offset="45%" stop-color="#a855f7"/><stop offset="100%" stop-color="#5b21b6"/></linearGradient></defs>
+  <path d="M54 30 H122 L152 60 V162 C152 170 146 176 138 176 H54 C46 176 40 170 40 162 V44 C40 36 46 30 54 30 Z" fill="url(#m3b_2)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5"/>
+  <text x="95" y="68" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="22">SIM</text>
+  <rect x="64" y="88" width="64" height="54" rx="9" fill="#f5b718" stroke="#8a4b00" stroke-width="2"/>
+  <line x1="64" y1="106" x2="128" y2="106" stroke="#8a4b00" stroke-width="1.8"/><line x1="64" y1="124" x2="128" y2="124" stroke="#8a4b00" stroke-width="1.8"/>
+  <line x1="86" y1="88" x2="86" y2="142" stroke="#8a4b00" stroke-width="1.8"/><line x1="106" y1="88" x2="106" y2="142" stroke="#8a4b00" stroke-width="1.8"/>
+</g></svg></div>
+  <div class="tier-name">3 физ номера</div>
+  <div class="tier-req">5 XP · 100 000 ₽</div>
+</label><label class="tier-card" for="lvl-6" data-grid-lvl="6" data-xp="7">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 6</span>
+    <span class="tier-flag" data-grid-flag="6">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-5.png" alt="TG Premium 3 месяца"/></div></div>
+  <div class="tier-name">TG Premium · 3 месяца</div>
+  <div class="tier-req">7 XP · 140 000 ₽</div>
+</label><label class="tier-card" for="lvl-7" data-grid-lvl="7" data-xp="9">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 7</span>
+    <span class="tier-flag" data-grid-flag="7">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img pixelated" src="/img/pass-pink-6.png" alt="Snoop Cigar"/></div></div>
+  <div class="tier-name">Snoop Cigar</div>
+  <div class="tier-req">9 XP · 180 000 ₽</div>
+</label><label class="tier-card" for="lvl-8" data-grid-lvl="8" data-xp="11">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 8</span>
+    <span class="tier-flag" data-grid-flag="8">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-7.png" alt="Swiss Watch"/></div></div>
+  <div class="tier-name">Swiss Watch</div>
+  <div class="tier-req">11 XP · 220 000 ₽</div>
+</label><label class="tier-card" for="lvl-9" data-grid-lvl="9" data-xp="15">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 9</span>
+    <span class="tier-flag" data-grid-flag="9">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="tb_bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ff3d9a"/><stop offset="45%" stop-color="#d6006b"/><stop offset="100%" stop-color="#6b0047"/></linearGradient>
+    <linearGradient id="tb_stub" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b0734"/><stop offset="100%" stop-color="#1e031c"/></linearGradient>
+    <linearGradient id="tb_gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff7ae"/><stop offset="42%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+    <linearGradient id="tb_foil" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="rgba(255,255,255,0)"/><stop offset="50%" stop-color="rgba(255,255,255,0.34)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></linearGradient>
+  </defs>
+  <!-- Back shadow ticket for depth -->
+  <g transform="translate(102 106) rotate(-6) translate(-100 -105)" opacity="0.55">
+    <rect x="22" y="60" width="156" height="90" rx="14" fill="#4a0436" stroke="#fbbf24" stroke-width="2"/>
+  </g>
+  <!-- Main VIP Ticket -->
+  <g transform="translate(98 106) rotate(-13) translate(-100 -105)">
+    <path d="M34 58 H166 A10 10 0 0 0 176 68 V84 A10 10 0 0 0 176 104 A10 10 0 0 0 176 124 V140 A10 10 0 0 0 166 150 H34 A10 10 0 0 0 24 140 V124 A10 10 0 0 0 24 104 A10 10 0 0 0 24 84 V68 A10 10 0 0 0 34 58 Z" fill="url(#tb_bg)" stroke="url(#tb_gd)" stroke-width="3.2"/>
+    <!-- Dark luxury right stub -->
+    <path d="M138 60 H165 A8 8 0 0 0 174 69 V84 A10 10 0 0 0 174 104 A10 10 0 0 0 174 124 V139 A8 8 0 0 0 165 148 H138 Z" fill="url(#tb_stub)"/>
+    <!-- Inner gold frame -->
+    <rect x="36" y="68" width="128" height="72" rx="8" fill="none" stroke="url(#tb_gd)" stroke-width="1.8" opacity="0.9"/>
+    <!-- Perforation notches & dashed cut line -->
+    <line x1="138" y1="62" x2="138" y2="146" stroke="#fde68a" stroke-width="2" stroke-dasharray="3.5 4"/>
+    <circle cx="138" cy="58" r="4.5" fill="#fdf2fb" stroke="#d97706" stroke-width="1.5"/>
+    <circle cx="138" cy="150" r="4.5" fill="#fdf2fb" stroke="#d97706" stroke-width="1.5"/>
+    <!-- Stub barcode + VIP -->
+    <text x="155" y="84" text-anchor="middle" fill="#fde68a" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1">VIP</text>
+    <g fill="#f9a8d4" opacity="0.8">
+      <rect x="145" y="92" width="18" height="2.5" rx="1"/><rect x="145" y="97" width="12" height="2.5" rx="1"/>
+      <rect x="145" y="102" width="18" height="2.5" rx="1"/><rect x="145" y="107" width="15" height="2.5" rx="1"/>
+      <rect x="145" y="112" width="18" height="2.5" rx="1"/><rect x="145" y="117" width="10" height="2.5" rx="1"/>
+      <rect x="145" y="122" width="18" height="2.5" rx="1"/>
+    </g>
+    <!-- Top kicker & bottom label -->
+    <text x="87" y="83" text-anchor="middle" fill="#ffe4f5" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.6">AXE RAFFLE</text>
+    <text x="87" y="121" text-anchor="middle" fill="url(#tb_gd)" stroke="#78350f" stroke-width="0.9" font-family="Plus Jakarta Sans, sans-serif" font-weight="900" font-size="33" letter-spacing="-0.8">1000$</text>
+    <text x="87" y="134" text-anchor="middle" fill="#fde68a" font-family="Plus Jakarta Sans, sans-serif" font-weight="700" font-size="7.5" letter-spacing="1.2">GOLDEN TICKET</text>
+    <!-- Decorative stars -->
+    <polygon points="48,79 50,83 54,83 51,85 52,89 48,87 44,89 45,85 42,83 46,83" fill="#fde047"/>
+    <polygon points="124,79 126,83 130,83 127,85 128,89 124,87 120,89 121,85 118,83 122,83" fill="#fde047"/>
+    <!-- Holographic foil streak -->
+    <polygon points="46,60 82,60 60,148 24,148" fill="url(#tb_foil)"/>
+  </g>
+  <!-- Floating gold coin & sparkle -->
+  <circle cx="42" cy="146" r="11" fill="url(#tb_gd)" stroke="#92400e" stroke-width="1.8"/>
+  <text x="42" y="150.5" text-anchor="middle" fill="#78350f" font-family="sans-serif" font-weight="900" font-size="12">$</text>
+  <path d="M164 140 L167 147 L174 150 L167 153 L164 160 L161 153 L154 150 L161 147 Z" fill="#fde047"/>
+  <path d="M52 44 L54 50 L60 52 L54 54 L52 60 L50 54 L44 52 L50 50 Z" fill="#ffffff"/>
+
+</svg></div>
+  <div class="tier-name">Билет на розыгрыш 1000$</div>
+  <div class="tier-req">15 XP · 300 000 ₽</div>
+</label><label class="tier-card" for="lvl-10" data-grid-lvl="10" data-xp="25">
+  <div class="tier-top">
+    <span class="tier-lvl">LVL 10</span>
+    <span class="tier-flag" data-grid-flag="10">Закрыто</span>
+  </div>
+  <div class="tier-thumb"><div class="art-img-wrap"><img class="art-img" src="/img/pass-pink-8.png" alt="MacBook Air M4"/></div></div>
+  <div class="tier-name">Билет на MacBook Air M4</div>
+  <div class="tier-req">25 XP · 500 000 ₽</div>
+</label>
+    </section>
+  </main>
+
+  <script>
+        function fmtRub(n) {
+          var s = String(Math.round(n));
+          return s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₽';
+        }
+        function fmtXp(x) {
+          return (Math.round(x) === x ? String(x) : Number(x.toFixed(2))) + ' XP';
+        }
+        function getActiveLevel() {
+          for (var i = 1; i <= 10; i++) {
+            var r = document.getElementById('lvl-' + i);
+            if (r && r.checked) return i;
+          }
+          return 1;
+        }
+
+        function selectLevel(lvl, shouldScroll) {
+          var clamped = Math.max(1, Math.min(10, lvl));
+          var r = document.getElementById('lvl-' + clamped);
+          if (r) r.checked = true;
+          if (shouldScroll) {
+            var card = document.getElementById('spotlightCard');
+            if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowLeft') selectLevel(getActiveLevel() - 1, false);
+          if (e.key === 'ArrowRight') selectLevel(getActiveLevel() + 1, false);
+        });
+
+        var sx = 0, sy = 0;
+        var spotCard = document.getElementById('spotlightCard');
+        if (spotCard) {
+          spotCard.addEventListener('touchstart', function (e) {
+            sx = e.changedTouches[0].clientX;
+            sy = e.changedTouches[0].clientY;
+          }, { passive: true });
+          spotCard.addEventListener('touchend', function (e) {
+            var dx = e.changedTouches[0].clientX - sx;
+            var dy = e.changedTouches[0].clientY - sy;
+            if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+              selectLevel(getActiveLevel() + (dx < 0 ? 1 : -1), false);
+            }
+          }, { passive: true });
+        }
+
+        var grid = document.getElementById('passGrid');
+        if (grid) {
+          grid.addEventListener('click', function () {
+            if (window.innerWidth <= 768) {
+              var card = document.getElementById('spotlightCard');
+              if (card && card.scrollIntoView) setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30);
+            }
+          });
+        }
+function render(s) {
+  const XP_THRESHOLDS=s.levels.map(l=>l.requiredXp);
+  const TITLES=s.levels.map(l=>l.title);
+  const currentXp=s.xp, unlocked=s.level, cash=s.totalEarned;
+  const pct=Math.round(s.totalProgress*100);
+  document.querySelector('[role=progressbar]').setAttribute('aria-valuenow',pct);
   for(const l of s.levels){
-    const tile=document.querySelector('#reward').content.firstElementChild.cloneNode(true);
-    const next=l.level===s.level+1;
-    tile.classList.add(l.unlocked?'done':next?'next':'locked');
-    tile.querySelector('img').src=l.image;
-    tile.querySelector('span').textContent='LVL '+l.level;
-    tile.querySelector('h3').textContent=l.title;
-    tile.querySelector('p').textContent=l.unlocked?'✓ Получено':next?'Следующая награда':'Закрыто';
-    if(!l.unlocked)tile.querySelector('.cost').textContent=l.requiredXp+' XP · '+rub(l.requiredRub);
-    if(l.unlocked&&l.link){const link=document.createElement('a');link.href=l.link;link.textContent='Открыть подарок ↗';tile.append(link)}
-    document.querySelector('.grid').append(tile);
+    const slide=document.querySelector('[data-slide="'+l.level+'"]');
+    slide.querySelector('.spot-title').textContent=l.title;
+    const chips=slide.querySelectorAll('.req-chip');
+    chips[0].textContent=fmtXp(l.requiredXp);
+    chips[1].textContent=fmtRub(l.requiredRub);
+    if(l.unlocked && l.link){
+      const gift=document.createElement('a');
+      gift.href=l.link;
+      gift.className='gift-link';
+      gift.textContent='Открыть подарок ↗';
+      slide.querySelector('.spot-actions').append(gift);
+    }
   }
-  document.querySelector('#catalog').hidden=false;
-  const grid=document.querySelector('.grid'),cards=Array.from(grid.children);
-  const markers=document.querySelector('.markers'),prev=document.querySelector('#prev'),next=document.querySelector('#nextReward');
-  const dots=cards.map(()=>markers.appendChild(document.createElement('i')));
-  const offset=i=>cards[i].offsetLeft-cards[0].offsetLeft;
-  function current(){
-    return cards.reduce((best,card,i)=>Math.abs(offset(i)-grid.scrollLeft)<Math.abs(offset(best)-grid.scrollLeft)?i:best,0);
-  }
-  function sync(){
-    const i=current();
-    dots.forEach((dot,n)=>dot.classList.toggle('active',n===i));
-    prev.disabled=i===0;next.disabled=i>=cards.length-1;
-  }
-  function go(i){if(cards[i])grid.scrollLeft=offset(i);sync()}
-  prev.onclick=()=>go(current()-1);next.onclick=()=>go(current()+1);
-  grid.addEventListener('scroll',sync,{passive:true});
-  go(Math.max(0,cards.findIndex(card=>card.classList.contains('next'))));
+document.getElementById('navLevelPill').textContent = 'Ур. ' + unlocked + ' / 10';
+          document.getElementById('navCashPill').textContent = fmtRub(cash);
+          document.getElementById('heroLevelLabel').textContent = 'Уровень ' + unlocked + ' / 10';
+          document.getElementById('heroCashLabel').textContent = 'Касса ' + fmtRub(cash);
+          document.getElementById('heroFill').style.width = pct + '%';
+          document.getElementById('heroPct').textContent = pct + '%';
+          document.getElementById('radarOpened').textContent = unlocked + ' из 10 открыто';
+
+          var nextLvl = unlocked >= 10 ? 10 : unlocked + 1;
+          var nextXp = XP_THRESHOLDS[nextLvl - 1];
+          document.getElementById('nextTargetBox').setAttribute('for', 'lvl-' + nextLvl);
+          document.getElementById('nextTargetName').textContent = TITLES[nextLvl - 1];
+          var thumbSrc = document.querySelector('[data-grid-lvl="' + nextLvl + '"] .tier-thumb');
+          if (thumbSrc) document.getElementById('nextThumb').innerHTML = thumbSrc.innerHTML;
+
+          if (unlocked >= 10) {
+            document.getElementById('heroHint').innerHTML = '<strong>Все 10 уровней открыты!</strong> Сезон пройден полностью';
+            document.getElementById('nextTargetLvl').textContent = 'LVL 10 · МАКСИМУМ';
+            document.getElementById('nextTargetReq').textContent = 'Все награды разблокированы';
+          } else {
+            var lXp = s.xpToNext;
+            var lRub = s.rubToNext;
+            document.getElementById('heroHint').innerHTML = 'До уровня ' + nextLvl + ' осталось <strong>' + fmtXp(lXp) + ' · ' + fmtRub(lRub) + '</strong>';
+            document.getElementById('nextTargetLvl').textContent = 'LVL ' + nextLvl + ' · СЛЕДУЮЩАЯ';
+            document.getElementById('nextTargetReq').textContent = 'Осталось ' + fmtXp(lXp) + ' · ' + fmtRub(lRub);
+          }
+
+          for (var lv = 1; lv <= 10; lv++) {
+            var reqXp = XP_THRESHOLDS[lv - 1];
+            var isU = lv <= unlocked;
+            var isN = lv === unlocked + 1;
+            var sb = document.querySelector('[data-state-badge="' + lv + '"]');
+            if (sb) {
+              sb.className = 'state-badge ' + (isU ? 'unlocked' : (isN ? 'next' : 'locked'));
+              sb.textContent = isU ? 'Открыто ✓' : (isN ? 'Следующая награда' : 'Закрыто');
+            }
+            var cardPct = Math.min(100, Math.round((currentXp / reqXp) * 100));
+            var pf = document.querySelector('[data-prog-fill="' + lv + '"]');
+            var pp = document.querySelector('[data-prog-pct="' + lv + '"]');
+            var pl = document.querySelector('[data-prog-label="' + lv + '"]');
+            if (pf) pf.style.width = cardPct + '%';
+            if (pp) pp.textContent = cardPct + '%';
+            if (pl) pl.textContent = isU ? 'Награда разблокирована' : ('Осталось ' + fmtXp(Math.max(0, reqXp - currentXp)));
+
+            var qr = document.querySelector('.qrail-btn[data-lvl="' + lv + '"]');
+            if (qr) qr.classList.toggle('unlocked', isU);
+
+            var gc = document.querySelector('[data-grid-lvl="' + lv + '"]');
+            var gf = document.querySelector('[data-grid-flag="' + lv + '"]');
+            if (gc) {
+              gc.classList.toggle('unlocked', isU);
+              gc.classList.toggle('next', isN);
+            }
+            if (gf) gf.textContent = isU ? 'Открыто ✓' : (isN ? 'Следующая' : 'Закрыто');
+          }
+
+  selectLevel(nextLvl,false);
+  document.querySelector('#status').hidden=true;
+  document.querySelector('main').hidden=false;
 }
 async function boot(){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{
-    const app=window.Telegram?.WebApp;app?.ready();app?.expand();app?.setHeaderColor?.('#161519');app?.setBackgroundColor?.('#161519');
+    const app=window.Telegram?.WebApp;app?.ready();app?.expand();app?.setHeaderColor?.('#fcf8fc');app?.setBackgroundColor?.('#fcf8fc');
     const q=new URLSearchParams(),dev=new URLSearchParams(location.search).get('user_id');
     if(app?.initData)q.set('initData',app.initData);if(dev)q.set('user_id',dev);
     const r=await fetch('/api/state?'+q,{cache:'no-store',signal:controller.signal});
@@ -101,4 +1355,5 @@ async function boot(){
   }catch(e){document.querySelector('#status').textContent=e.name==='AbortError'?'Сервер долго не отвечает. Открой пасс ещё раз.':e.message}finally{clearTimeout(timer)}
 }
 window.addEventListener('DOMContentLoaded',boot,{once:true});
-</script></main></body></html>
+
+</script></body></html>
