@@ -3,6 +3,7 @@ const TelegramBot = require('node-telegram-bot-api');
 const { telegramRequestOptions, retryTelegramTls } = require('./telegram_proxy');
 const db = require('./database');
 const keyboards = require('./keyboards');
+const profileMove = require('./profile_move');
 const utils = require('./utils');
 const cardSystem = require('./card_system');
 const { setupCardHandlers } = require('./card_handlers');
@@ -1804,6 +1805,8 @@ async function handleProtectedCallback(query, data, chatId, userId) {
 
 // Команда /start
 bot.onText(/\/start/, (msg) => {
+  const move = profileMove.parseInvite(msg.text);
+  if (move) return profileMove.handle(bot, msg, 'accept', move);
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   const username = msg.from.username || '';
@@ -2155,6 +2158,7 @@ bot.onText(/^@[^\s]+\s+\d+₽?\s+[123]/, (msg) => {
 
 // Обработка кнопок клавиатуры
 bot.on('message', perf.wrap('message_handler', async (msg) => {
+  if (profileMove.parseInvite(msg.text)) return;
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   const text = msg.text;
@@ -2471,6 +2475,10 @@ setTimeout(retryMainApplicationNotifications, 20000);
 setInterval(retryMainApplicationNotifications, 5 * 60 * 1000);
 
 bot.on('callback_query', perf.wrap('callback_handler', async (query) => {
+  if (query.data?.startsWith('move:')) {
+    const [, action, token] = query.data.split(':');
+    return profileMove.handle(bot, query, action, token);
+  }
   // Старые сообщения сохраняют кнопку даже после удаления её из меню.
   if (query.data === 'transfer_profile') {
     return bot.answerCallbackQuery(query.id, {
