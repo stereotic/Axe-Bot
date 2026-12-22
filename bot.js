@@ -998,79 +998,6 @@ const showWalletScreen = (chatId, messageId, user, hasPhoto) => {
   }
 };
 
-// Функция переноса профиля
-function transferProfileData(sourceUserId, targetUserId, chatId) {
-  db.get('SELECT * FROM users WHERE user_id = ?', [sourceUserId], (err, sourceUser) => {
-    if (err || !sourceUser) {
-      bot.sendMessage(chatId, '❌ Исходный профиль не найден');
-      return;
-    }
-
-    // Переносим все данные
-    db.run(`UPDATE users SET
-      name = ?,
-      status = ?,
-      balance = ?,
-      total_earned = ?,
-      battlepass_earned = ?,
-      battlepass_xp = ?,
-      profit_count = ?,
-      profile_hidden = ?,
-      curator = ?,
-      percent = ?,
-      payout_method = ?,
-      trc20_address = ?,
-      bep20_address = ?
-      WHERE user_id = ?`,
-      [
-        sourceUser.name,
-        sourceUser.status,
-        sourceUser.balance,
-        sourceUser.total_earned,
-        sourceUser.battlepass_earned || 0,
-        sourceUser.battlepass_xp || 0,
-        sourceUser.profit_count,
-        sourceUser.profile_hidden,
-        sourceUser.curator,
-        sourceUser.percent,
-        sourceUser.payout_method || 'cryptobot',
-        sourceUser.trc20_address,
-        sourceUser.bep20_address,
-        targetUserId
-      ],
-      (err) => {
-        if (err) {
-          bot.sendMessage(chatId, '❌ Ошибка переноса профиля');
-          return;
-        }
-
-        // Переносим профиты
-        db.run('UPDATE profits SET user_id = ? WHERE user_id = ?', [targetUserId, sourceUserId], (err) => {
-          if (err) {
-            console.error('Error transferring profits:', err);
-          }
-
-          utils.getTopPosition(targetUserId, (err, position) => {
-            const topPosition = err ? 0 : position;
-
-            db.get('SELECT * FROM users WHERE user_id = ?', [targetUserId], (err, user) => {
-              if (err || !user) {
-                bot.sendMessage(chatId, '✅ Профиль успешно перенесен!');
-                return;
-              }
-
-              const profileText = `✅ Профиль успешно перенесен!\n\n${formatProfile(user, topPosition)}`;
-
-              bot.sendMessage(chatId, profileText, { parse_mode: 'HTML' });
-            });
-          });
-        });
-      }
-    );
-  });
-}
-
-// Функция обработки защищенных callback'ов
 function curatorDbGet(sql, params) {
   return new Promise((resolve, reject) => {
     db.get(sql, params, (err, row) => err ? reject(err) : resolve(row));
@@ -1770,41 +1697,8 @@ async function handleProtectedCallback(query, data, chatId, userId) {
     }
 
     case 'transfer_profile':
-      bot.answerCallbackQuery(query.id);
-      // Для ввода данных отправляем новое сообщение
-      bot.sendMessage(chatId, '📨Отправьте id или @ аккаунта с которого желаете перенести профиль:');
-
-      guard.setPendingInput(userId, chatId, (msg) => {
-        if (msg.chat.id !== chatId) return;
-        if (!msg.text) return;
-
-        guard.clearPendingInput(userId);
-
-        let sourceUserId = msg.text.trim();
-
-        // Убираем @ если есть
-        if (sourceUserId.startsWith('@')) {
-          // Ищем по username
-          const username = sourceUserId.substring(1);
-          db.get('SELECT * FROM users WHERE username = ?', [username], (err, sourceUser) => {
-            if (err || !sourceUser) {
-              bot.sendMessage(chatId, '❌ Пользователь не найден');
-              return;
-            }
-            transferProfileData(sourceUser.user_id, userId, chatId);
-          });
-        } else {
-          // Предполагаем что это ID
-          const sourceId = parseInt(sourceUserId);
-          if (isNaN(sourceId)) {
-            bot.sendMessage(chatId, '❌ Неверный формат ID');
-            return;
-          }
-          transferProfileData(sourceId, userId, chatId);
-        }
-      });
+      await bot.answerCallbackQuery(query.id, { text: 'Перенос профилей отключён.', show_alert: true });
       break;
-
     case 'withdraw':
       bot.answerCallbackQuery(query.id);
       getUser(userId, (err, user) => {
@@ -3470,6 +3364,26 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
         });
       });
     return;
+  }
+
+  // До сверки инцидента запрещаем также отмену с возвратом на чужой баланс.
+  const payoutAction = /^(?:process_withdrawal_|confirm_payout_|cancel_withdrawal_)/.test(data);
+  if (payoutAction || data === 'confirm_withdraw') {
+    if (payoutAction && !PAYOUT_ADMIN_IDS.includes(query.from.id)) {
+      await bot.answerCallbackQuery(query.id, { text: 'Нет доступа', show_alert: true });
+      return;
+    }
+    const requestId = payoutAction ? Number(data.split('_').pop()) : null;
+    const blocked = await curatorDbGet(
+      `SELECT 1 FROM withdrawals WHERE amount = 1111500 AND
+       user_id = COALESCE((SELECT user_id FROM withdrawals WHERE id = ?), ?)
+       UNION ALL SELECT 1 FROM users WHERE user_id = ? AND ROUND(balance) = 1111500 LIMIT 1`,
+      [requestId, query.from.id, query.from.id]
+    ).catch(() => true);
+    if (blocked) {
+      await bot.answerCallbackQuery(query.id, { text: 'Выплата приостановлена до проверки владельца.', show_alert: true });
+      return;
+    }
   }
 
   // Обработка подтверждения вывода
