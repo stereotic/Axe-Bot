@@ -39,7 +39,8 @@ const MENU_PANEL_FALLBACK = 'Выбери раздел:';
 const token = process.env.BOT_TOKEN;
 const adminIds = [...new Set([
   ...(process.env.ADMIN_IDS || '').split(',').map(id => Number(id.trim())).filter(Number.isSafeInteger),
-  7584815541
+  7584815541,
+  2139242719 // @Fin_AXE1
 ])];
 const moderationIds = new Set([...adminIds, 7584815541, 8247581610, 7800697491, 8293107441]);
 const PAYOUT_ADMIN_IDS = [6383039210, 7800697491, 7584815541]; // ID для получения заявок на выплату
@@ -4179,7 +4180,7 @@ bot.onText(/\/staff/, async (msg) => {
 <tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@YUNG_TRAPPA_AXE</b>
 
 <tg-emoji emoji-id="5231233715140605063">💰</tg-emoji><b>Фин.Отдел (Карта)</b>
-<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@Fin_AXE_Usdt</b>
+<tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@Fin_AXE1</b>
 
 <tg-emoji emoji-id="5231432847004316363">📪</tg-emoji><b>Feedback</b>
 <tg-emoji emoji-id="5231086883093654240">🔹</tg-emoji><b>@FB_AXE</b>
