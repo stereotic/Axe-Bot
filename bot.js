@@ -1696,9 +1696,6 @@ async function handleProtectedCallback(query, data, chatId, userId) {
       break;
     }
 
-    case 'transfer_profile':
-      await bot.answerCallbackQuery(query.id, { text: 'Перенос профилей отключён.', show_alert: true });
-      break;
     case 'withdraw':
       bot.answerCallbackQuery(query.id);
       getUser(userId, (err, user) => {
@@ -2474,6 +2471,14 @@ setTimeout(retryMainApplicationNotifications, 20000);
 setInterval(retryMainApplicationNotifications, 5 * 60 * 1000);
 
 bot.on('callback_query', perf.wrap('callback_handler', async (query) => {
+  // Старые сообщения сохраняют кнопку даже после удаления её из меню.
+  if (query.data === 'transfer_profile') {
+    return bot.answerCallbackQuery(query.id, {
+      text: 'Перенос профилей отключён.',
+      show_alert: true
+    });
+  }
+
   const chatId = query.message.chat.id;
   const userId = query.from.id;
   const data = query.data;
@@ -3725,7 +3730,7 @@ ${withdrawal.check_message || ''}`;
   // Проверяем одобрена ли заявка для доступа к основному функционалу
   const protectedCallbacks = ['profile', 'information', 'referral_workers', 'work', 'training', 'card', 'community', 'feedback', 'settings', 'useful',
                                'materials', 'profile_settings', 'change_name', 'hide_profile',
-                               'transfer_profile', 'withdraw', 'cancel_withdraw', 'back_to_menu',
+                               'withdraw', 'cancel_withdraw', 'back_to_menu',
                                'payout_wallet', 'wallet_set_cryptobot', 'wallet_set_xrocket', 'wallet_set_trc20',
                                'wallet_set_bep20', 'wallet_cancel_input', 'detach_curator'];
 
