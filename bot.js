@@ -3374,11 +3374,15 @@ db.get('SELECT battlepass_earned, battlepass_xp FROM users WHERE user_id = ?', [
       return;
     }
     const requestId = payoutAction ? Number(data.split('_').pop()) : null;
+    if (payoutAction && (!Number.isSafeInteger(requestId) || requestId <= 0 ||
+        !data.endsWith('_' + requestId))) return;
     const blocked = await curatorDbGet(
-      `SELECT 1 FROM withdrawals WHERE amount = 1111500 AND
-       user_id = COALESCE((SELECT user_id FROM withdrawals WHERE id = ?), ?)
-       UNION ALL SELECT 1 FROM users WHERE user_id = ? AND ROUND(balance) = 1111500 LIMIT 1`,
-      [requestId, query.from.id, query.from.id]
+      `SELECT 1 WHERE (? IS NOT NULL AND NOT EXISTS
+         (SELECT 1 FROM withdrawals WHERE id = ? AND status = 'pending'))
+       OR EXISTS (SELECT 1 FROM withdrawals WHERE id = 257 AND amount = 1111500
+         AND status <> 'void_transfer' AND (id = ? OR user_id = ? OR
+           EXISTS (SELECT 1 FROM users WHERE user_id = ? AND ROUND(balance) = 1111500)))`,
+      [requestId, requestId, requestId, query.from.id, query.from.id]
     ).catch(() => true);
     if (blocked) {
       await bot.answerCallbackQuery(query.id, { text: 'Выплата приостановлена до проверки владельца.', show_alert: true });
